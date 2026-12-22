@@ -1,0 +1,98 @@
+"use strict";
+
+const assert = require("node:assert/strict");
+const crypto = require("node:crypto");
+const { test } = require("node:test");
+const {
+  isSignatureValid,
+  parsePrice,
+  parseRequest,
+  priceItems,
+} = require("../orders");
+
+const request = (changes = {}) => ({
+  orderId: "o1",
+  items: [{ category: "Dairy", productId: "milk", quantity: 2 }],
+  expectedTotal: 60,
+  paymentMethod: "cod",
+  address: {
+    name: "Asha",
+    phone: "9876543210",
+    flatHouseFloorBuilding: "12B",
+    areaSectorLocality: "Sector 62",
+  },
+  ...changes,
+});
+
+test("parses prices like the app does", () => {
+  assert.equal(parsePrice(49), 49);
+  assert.equal(parsePrice("₹1,249.50"), 1249.5);
+  assert.equal(parsePrice("Rs. 99"), 99);
+  assert.equal(parsePrice(undefined), 0);
+});
+
+test("keeps only known fields", () => {
+  const parsed = parseRequest(
+    request({
+      items: [{ category: "Dairy", productId: "milk", quantity: 1, price: 1 }],
+      status: "delivered",
+    }),
+  );
+  assert.deepEqual(parsed.lines, [
+    { category: "Dairy", productId: "milk", quantity: 1 },
+  ]);
+  assert.equal("status" in parsed, false);
+});
+
+test("rejects malformed requests", () => {
+  const line = { category: "Dairy", productId: "milk", quantity: 1 };
+  for (const changes of [
+    { items: [] },
+    { items: [null] },
+    { items: [{ ...line, quantity: 0 }] },
+    { items: [{ ...line, quantity: 1.5 }] },
+    { items: [{ ...line, quantity: 51 }] },
+    { items: [{ ...line, productId: "a/b" }] },
+    { items: [line, line] },
+    { paymentMethod: "free" },
+    { address: undefined },
+    { orderId: "" },
+    { expectedTotal: "60" },
+  ]) {
+    assert.throws(() => parseRequest(request(changes)), {
+      code: "invalid-argument",
+    });
+  }
+  assert.throws(() => parseRequest(undefined), { code: "invalid-argument" });
+});
+
+test("prices items from the catalogue", () => {
+  const { lines } = parseRequest(request());
+  const { items, total } = priceItems(lines, [{ name: "Milk", price: "₹30" }], 60);
+  assert.equal(total, 60);
+  assert.deepEqual(items, [
+    { category: "Dairy", productId: "milk", quantity: 2, name: "Milk", price: 30 },
+  ]);
+});
+
+test("refuses stale totals and unavailable products", () => {
+  const { lines } = parseRequest(request());
+  const milk = { name: "Milk", price: 30 };
+  const stale = { code: "failed-precondition" };
+  assert.throws(() => priceItems(lines, [milk], 2), stale);
+  assert.throws(() => priceItems(lines, [{ ...milk, stock: false }], 60), stale);
+  assert.throws(() => priceItems(lines, [undefined], 60), stale);
+});
+
+test("adds up in paise", () => {
+  const lines = [{ category: "c", productId: "p", quantity: 3 }];
+  assert.equal(priceItems(lines, [{ name: "x", price: 0.1 }], 0.3).total, 0.3);
+});
+
+test("verifies signatures", () => {
+  const good = crypto.createHmac("sha256", "s").update("a|b").digest("hex");
+  assert.equal(isSignatureValid("a|b", good, "s"), true);
+  assert.equal(isSignatureValid("a|c", good, "s"), false);
+  assert.equal(isSignatureValid("a|b", "", "s"), false);
+  assert.equal(isSignatureValid("a|b", undefined, "s"), false);
+});

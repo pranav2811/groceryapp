@@ -1,0 +1,90 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function isUser(uid) {
+      return signedIn() && request.auth.uid == uid;
+    }
+
+    function isAdmin() {
+      let user = /databases/$(database)/documents/users/$(request.auth.uid);
+      return signedIn() && exists(user) && get(user).data.role == 'admin';
+    }
+
+    function changesOnly(fields) {
+      return request.resource.data.diff(resource.data).affectedKeys()
+        .hasOnly(fields);
+    }
+
+    // Customers may only cancel, and only while the order is still open.
+    function isCustomerCancelling(openStatuses) {
+      return isUser(resource.data.userId)
+        && resource.data.status in openStatuses
+        && resource.data.get('paymentStatus', 'pending') != 'paid'
+        && request.resource.data.status == 'cancelled'
+        && changesOnly(['status', 'updatedAt']);
+    }
+
+    function isAdminUpdatingStatus() {
+      return isAdmin()
+        && changesOnly(['status', 'paymentStatus', 'updatedAt']);
+    }
+
+    // Admins are made by editing `role` in the Firebase console, never by
+    // the app.
+    match /users/{uid} {
+      allow read: if isUser(uid);
+      allow create: if isUser(uid) && request.resource.data.role == 'customer';
+      allow update: if isUser(uid)
+        && changesOnly(['name', 'email', 'address']);
+    }
+
+    match /inventory/{category} {
+      allow read: if signedIn();
+      allow write: if isAdmin();
+    }
+
+    // Written this way so that search can query items across categories.
+    match /{path=**}/items/{item} {
+      allow read: if signedIn();
+    }
+    match /inventory/{category}/items/{item} {
+      allow write: if isAdmin();
+    }
+
+    match /offers/{offer} {
+      allow read: if signedIn();
+      allow write: if isAdmin();
+    }
+
+    // Created only by the placeOrder function, which sets the prices.
+    match /orders/{order} {
+      allow read: if signedIn()
+        && (resource.data.userId == request.auth.uid || isAdmin());
+      allow update: if isAdminUpdatingStatus()
+        || isCustomerCancelling(['pending', 'awaiting_payment']);
+    }
+
+    match /photo_orders/{order} {
+      allow read: if signedIn()
+        && (resource.data.userId == request.auth.uid || isAdmin());
+      allow create: if isUser(request.resource.data.userId)
+        && request.resource.data.keys().hasOnly([
+          'userId', 'userName', 'address', 'imageUrl', 'paymentMethod',
+          'paymentStatus', 'status', 'createdAt'
+        ])
+        && request.resource.data.status == 'pending'
+        && request.resource.data.paymentStatus == 'pending'
+        && request.resource.data.paymentMethod == 'cod'
+        && request.resource.data.imageUrl is string
+        && request.resource.data.address is map
+        && request.resource.data.createdAt == request.time;
+      allow update: if isAdminUpdatingStatus()
+        || isCustomerCancelling(['pending']);
+    }
+  }
+}

@@ -1,16 +1,99 @@
-# groceryapp
+# GroceryGo
 
-A new Flutter project.
+A grocery delivery app built with Flutter and Firebase. Customers fill a cart,
+or send a photo of a handwritten list. The shop owner runs products, orders and
+banners from the same app.
 
-## Getting Started
+## Features
 
-This project is a starting point for a Flutter application.
+**Customers**: phone sign-in, categories, search, a cart that survives
+restarts, cash on delivery or UPI, orders by photo, order tracking and
+cancellation, dark mode.
 
-A few resources to get you started if this is your first Flutter project:
+**Admins**: order status updates, product and category editing, CSV import,
+home screen banners.
 
-- [Lab: Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
-- [Cookbook: Useful Flutter samples](https://docs.flutter.dev/cookbook)
+## Setup
 
-For help getting started with Flutter development, view the
-[online documentation](https://docs.flutter.dev/), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
+You need Flutter 3.47+, Node 22 and the
+[Firebase CLI](https://firebase.google.com/docs/cli). The Firebase project must
+be on the Blaze plan, which phone sign-in, Storage and Cloud Functions require.
+
+```sh
+flutter pub get
+(cd functions && npm install)
+
+firebase login
+firebase deploy --only firestore,storage,functions:placeOrder
+flutter run
+```
+
+Orders cannot be placed until `placeOrder` is deployed. If the CLI asks for the
+Razorpay secrets and you do not use UPI, any placeholder will do.
+
+In the Firebase console:
+
+1. **Authentication**: enable Phone. For Android, add your SHA-1 and SHA-256
+   fingerprints under Project settings (`cd android && ./gradlew signingReport`).
+2. **App Check**: register the app with Play Integrity or DeviceCheck. Debug
+   builds print a debug token to register before you turn on enforcement.
+3. **Your admin account**: sign in to the app once, then set `role` to `admin`
+   on your document in the `users` collection. The app cannot do this itself.
+
+### UPI payments (optional)
+
+UPI is hidden until you switch it on.
+
+```sh
+firebase functions:secrets:set RAZORPAY_KEY_ID
+firebase functions:secrets:set RAZORPAY_KEY_SECRET
+firebase functions:secrets:set RAZORPAY_WEBHOOK_SECRET
+firebase deploy --only functions
+flutter run --dart-define=ENABLE_UPI=true
+```
+
+In the Razorpay dashboard, add a webhook for `payment.captured` that points to
+the deployed `razorpayWebhook` URL and uses the same webhook secret. Try it with
+test keys first. Refunds are made in the dashboard.
+
+### CSV import
+
+The first row names the columns. `Name`, `Category` and `Price` are required;
+`Weight`, `Description` and `Image URLs` are optional. Separate several image
+URLs with a comma and quote the cell. When a product has more than one image,
+the first is treated as a disclaimer and not shown.
+
+## Releasing on Google Play
+
+1. Replace `com.example.groceryapp`, which Google Play rejects, in
+   `android/app/build.gradle` and in the package of `MainActivity.kt`. Then run
+   `flutterfire configure` to register the new id.
+2. Create an upload key and `android/key.properties`:
+
+   ```properties
+   storeFile=/absolute/path/to/upload-keystore.jks
+   storePassword=...
+   keyAlias=upload
+   keyPassword=...
+   ```
+
+3. `flutter build appbundle --release`, with the UPI flag if you use it.
+
+## Code layout
+
+```
+lib/app/data       models and Firebase repositories
+lib/app/services   session, cart, theme, payments, images
+lib/app/modules    screens, by feature
+lib/app/components shared widgets
+functions          server-side pricing and payments
+*.rules            who can read and write what
+```
+
+## Tests
+
+```sh
+flutter analyze --no-fatal-infos
+flutter test
+(cd functions && npm test)
+```

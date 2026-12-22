@@ -1,101 +1,77 @@
-import 'package:flutter/material.dart';
-import 'package:flutter_screenutil/flutter_screenutil.dart';
-import 'package:get/get.dart';
-import 'package:firebase_core/firebase_core.dart';
-import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_app_check/firebase_app_check.dart';
-import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:groceryapp/Screens/admin_home_screen.dart';
-import 'app/data/local/my_shared_pref.dart';
+import 'package:firebase_core/firebase_core.dart';
+import 'package:flutter/foundation.dart';
+import 'package:flutter/material.dart';
+import 'package:get/get.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import 'app/data/local/app_storage.dart';
+import 'app/data/repositories/catalog_repository.dart';
+import 'app/data/repositories/offer_repository.dart';
+import 'app/data/repositories/order_repository.dart';
+import 'app/data/repositories/user_repository.dart';
 import 'app/routes/app_pages.dart';
-import 'config/theme/my_theme.dart';
-import 'config/translations/localization_service.dart';
-import 'package:groceryapp/Screens/login_page.dart';
+import 'app/routes/app_routes.dart';
+import 'app/services/cart_service.dart';
+import 'app/services/image_service.dart';
+import 'app/services/payment_service.dart';
+import 'app/services/session_service.dart';
+import 'app/services/theme_service.dart';
+import 'config/theme/app_theme.dart';
+import 'firebase_options.dart';
+import 'utils/constants.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-
-  await Firebase.initializeApp();
-  FirebaseAppCheck.instance.activate();
-  await MySharedPref.init();
-
-  runApp(const MyApp());
+  await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
+  await _activateAppCheck();
+  _registerServices(await SharedPreferences.getInstance());
+  runApp(const GroceryApp());
 }
 
-class MyApp extends StatelessWidget {
-  final User? injectedUser;
-  final bool useInjectedOnly;
-
-  const MyApp({super.key})
-      : injectedUser = null,
-        useInjectedOnly = false;
-
-  const MyApp.forTest({super.key, this.injectedUser})
-      : useInjectedOnly = true;
-
-  @override
-  Widget build(BuildContext context) {
-    final User? currentUser =
-        useInjectedOnly ? injectedUser : FirebaseAuth.instance.currentUser;
-
-    return ScreenUtilInit(
-      designSize: const Size(390, 844),
-      minTextAdapt: true,
-      splitScreenMode: true,
-      useInheritedMediaQuery: true,
-      rebuildFactor: (old, data) => true,
-      builder: (context, widget) {
-        return GetMaterialApp(
-          title: "Grocery App",
-          useInheritedMediaQuery: true,
-          debugShowCheckedModeBanner: false,
-          theme: MyTheme.getThemeData(isLight: MySharedPref.getThemeIsLight()),
-          home: currentUser != null
-              ? RoleBasedRedirector(user: currentUser)
-              : const LoginScreen(),
-          getPages: AppPages.routes,
-          locale: MySharedPref.getCurrentLocal(),
-          translations: LocalizationService.getInstance(),
-        );
-      },
+Future<void> _activateAppCheck() async {
+  try {
+    await FirebaseAppCheck.instance.activate(
+      providerAndroid:
+          kDebugMode
+              ? const AndroidDebugProvider()
+              : const AndroidPlayIntegrityProvider(),
+      providerApple:
+          kDebugMode
+              ? const AppleDebugProvider()
+              : const AppleDeviceCheckProvider(),
     );
+  } catch (e) {
+    // Not a reason to keep the app from starting.
+    debugPrint('App Check did not start: $e');
   }
 }
 
-class RoleBasedRedirector extends StatelessWidget {
-  final User user;
+void _registerServices(SharedPreferences preferences) {
+  Get
+    ..put(AppStorage(preferences), permanent: true)
+    ..put(UserRepository(), permanent: true)
+    ..put(CatalogRepository(), permanent: true)
+    ..put(OfferRepository(), permanent: true)
+    ..put(OrderRepository(), permanent: true)
+    ..put(ImageService(), permanent: true)
+    ..put(PaymentService(Get.find()), permanent: true)
+    ..put(CartService(), permanent: true)
+    ..put(ThemeService(), permanent: true)
+    ..put(SessionService(), permanent: true);
+}
 
-  const RoleBasedRedirector({super.key, required this.user});
+class GroceryApp extends StatelessWidget {
+  const GroceryApp({super.key});
 
   @override
-  Widget build(BuildContext context) {
-    return FutureBuilder<DocumentSnapshot>(
-      future: FirebaseFirestore.instance.collection('users').doc(user.uid).get(),
-      builder: (context, snapshot) {
-        if (snapshot.connectionState == ConnectionState.waiting) {
-          return const Scaffold(body: Center(child: CircularProgressIndicator()));
-        }
-
-        if (snapshot.hasError) {
-          return const Scaffold(body: Center(child: Text('Error fetching user data.')));
-        }
-
-        if (!snapshot.hasData || snapshot.data == null || !snapshot.data!.exists) {
-          FirebaseAuth.instance.signOut();
-          return const LoginScreen();
-        }
-
-        final userData = snapshot.data!.data() as Map<String, dynamic>;
-
-        if (userData['role'] == 'admin') {
-          return const AdminHomeScreen();
-        } else {
-          Future.microtask(() {
-            Get.offAllNamed(Routes.base);
-          });
-          return const Scaffold(body: Center(child: CircularProgressIndicator()));
-        }
-      },
-    );
-  }
+  Widget build(BuildContext context) => GetMaterialApp(
+    title: Constants.appName,
+    debugShowCheckedModeBanner: false,
+    theme: AppTheme.light,
+    darkTheme: AppTheme.dark,
+    themeMode: Get.find<ThemeService>().mode,
+    initialRoute: Routes.splash,
+    getPages: appPages,
+  );
 }

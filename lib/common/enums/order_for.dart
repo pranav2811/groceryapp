@@ -1,1 +1,0 @@
-enum OrderFor { myself, someoneElse }

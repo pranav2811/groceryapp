@@ -1,0 +1,138 @@
+import 'delivery_address.dart';
+import 'product.dart';
+
+enum OrderKind {
+  cart('orders'),
+  photo('photo_orders');
+
+  const OrderKind(this.collection);
+  final String collection;
+}
+
+enum PaymentMethod {
+  cod('Cash on delivery'),
+  upi('UPI');
+
+  const PaymentMethod(this.label);
+  final String label;
+}
+
+enum OrderStatus {
+  awaitingPayment('awaiting_payment', 'Awaiting payment'),
+  pending('pending', 'Placed'),
+  confirmed('confirmed', 'Confirmed'),
+  outForDelivery('out_for_delivery', 'Out for delivery'),
+  delivered('delivered', 'Delivered'),
+  rejected('rejected', 'Rejected'),
+  cancelled('cancelled', 'Cancelled');
+
+  const OrderStatus(this.value, this.label);
+
+  /// Value stored in Firestore.
+  final String value;
+  final String label;
+
+  static OrderStatus parse(Object? raw) => values.firstWhere(
+    (s) => s.value == raw,
+    orElse: () => OrderStatus.pending,
+  );
+
+  bool get customerCanCancel => this == pending || this == awaitingPayment;
+
+  /// Statuses an admin can move the order to from here.
+  List<OrderStatus> get nextForAdmin => switch (this) {
+    awaitingPayment => const [rejected],
+    pending => const [confirmed, rejected],
+    confirmed => const [outForDelivery, rejected],
+    outForDelivery => const [delivered, rejected],
+    delivered || rejected || cancelled => const [],
+  };
+}
+
+class OrderItem {
+  const OrderItem({
+    required this.name,
+    required this.price,
+    required this.quantity,
+  });
+
+  final String name;
+  final double price;
+  final int quantity;
+
+  double get total => price * quantity;
+
+  factory OrderItem.fromMap(Map<dynamic, dynamic> data) => OrderItem(
+    name: (data['name'] ?? 'Item').toString(),
+    price: Product.parsePrice(data['price']),
+    quantity: int.tryParse('${data['quantity'] ?? 1}') ?? 1,
+  );
+}
+
+/// A cart order or a photo order; [kind] says which.
+class AppOrder {
+  const AppOrder({
+    required this.id,
+    required this.kind,
+    required this.status,
+    required this.paymentMethod,
+    required this.isPaid,
+    this.customerName = '',
+    this.items = const [],
+    this.address,
+    this.createdAt,
+    this.imageUrl = '',
+    this.total,
+  });
+
+  final String id;
+  final OrderKind kind;
+  final OrderStatus status;
+  final PaymentMethod paymentMethod;
+  final bool isPaid;
+  final String customerName;
+  final List<OrderItem> items;
+  final DeliveryAddress? address;
+  final DateTime? createdAt;
+  final String imageUrl;
+
+  /// Null for photo orders, which the shop prices by hand.
+  final double? total;
+
+  factory AppOrder.fromMap(
+    OrderKind kind,
+    String id,
+    Map<String, dynamic> data, {
+    DateTime? createdAt,
+  }) {
+    // Orders placed by the first version of the app used `products`.
+    final rawItems = data['items'] ?? data['products'];
+    final items = [
+      if (rawItems is List)
+        for (final item in rawItems)
+          if (item is Map) OrderItem.fromMap(item),
+    ];
+    final address = DeliveryAddress.tryParse(data['address']);
+    return AppOrder(
+      id: id,
+      kind: kind,
+      status: OrderStatus.parse(data['status']),
+      paymentMethod:
+          data['paymentMethod'] == 'upi'
+              ? PaymentMethod.upi
+              : PaymentMethod.cod,
+      isPaid: data['paymentStatus'] == 'paid',
+      customerName: (data['userName'] ?? address?.name ?? '').toString(),
+      items: items,
+      address: address,
+      createdAt: createdAt,
+      imageUrl: (data['imageUrl'] ?? '').toString(),
+      total:
+          data['total'] != null
+              ? Product.parsePrice(data['total'])
+              : kind == OrderKind.cart
+              ? items.fold<double>(0, (sum, item) => sum + item.total)
+              : null,
+    );
+  }
+}

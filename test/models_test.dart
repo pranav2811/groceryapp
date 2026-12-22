@@ -1,0 +1,119 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:groceryapp/app/data/models/app_order.dart';
+import 'package:groceryapp/app/data/models/delivery_address.dart';
+import 'package:groceryapp/app/data/models/product.dart';
+
+void main() {
+  group('Product', () {
+    test('parses prices in every stored format', () {
+      expect(Product.parsePrice(49), 49);
+      expect(Product.parsePrice('₹1,249.50'), 1249.5);
+      expect(Product.parsePrice('Rs. 99'), 99);
+      expect(Product.parsePrice(null), 0);
+      expect(Product.parsePrice('free'), 0);
+    });
+
+    test('reads imported documents with capitalised fields', () {
+      final p = Product.fromMap('Dairy', 'x', {
+        'Name': 'Milk',
+        'Description': 'Fresh',
+        'price': '₹30',
+      });
+      expect(p.name, 'Milk');
+      expect(p.description, 'Fresh');
+      expect(p.price, 30);
+      expect(p.inStock, isTrue);
+      expect(p.key, 'Dairy/x');
+    });
+
+    test('skips the disclaimer image and anything that is not a URL', () {
+      List<String> images(Map<String, dynamic> data) =>
+          Product.fromMap('c', 'i', data).imageUrls;
+      expect(
+        images({
+          'imageUrls': ['https://a/1', 'https://a/2'],
+        }),
+        ['https://a/2'],
+      );
+      expect(
+        images({
+          'imageUrls': ['https://a/1'],
+        }),
+        ['https://a/1'],
+      );
+      expect(images({'imageUrl': 'https://a/3'}), ['https://a/3']);
+      expect(
+        images({
+          'imageUrls': ['', 'nope'],
+        }),
+        isEmpty,
+      );
+    });
+  });
+
+  group('DeliveryAddress', () {
+    const address = DeliveryAddress(
+      name: 'Asha',
+      phone: '9876543210',
+      flat: '12B',
+      area: 'Sector 62',
+      landmark: 'metro',
+      type: AddressType.work,
+    );
+
+    test('round-trips', () {
+      final copy = DeliveryAddress.tryParse(address.toMap())!;
+      expect(copy.toMap(), address.toMap());
+      expect(copy.summary, '12B, Sector 62, near metro');
+    });
+
+    test('reads the nested shape of early orders', () {
+      final copy = DeliveryAddress.tryParse({
+        'address': address.toMap(),
+        'paymentMethod': 'cod',
+      });
+      expect(copy?.flat, '12B');
+    });
+
+    test('is null when there is nothing usable', () {
+      expect(DeliveryAddress.tryParse(null), isNull);
+      expect(DeliveryAddress.tryParse(<String, dynamic>{}), isNull);
+    });
+  });
+
+  group('AppOrder', () {
+    test('reads orders from the first version of the app', () {
+      final order = AppOrder.fromMap(OrderKind.cart, 'o1', {
+        'products': [
+          {'name': 'Milk', 'price': 30.0, 'quantity': 2},
+          {'name': 'Bread', 'price': '₹40', 'quantity': 1},
+        ],
+        'payment_status': 'pending',
+      });
+      expect(order.items, hasLength(2));
+      expect(order.total, 100);
+      expect(order.status, OrderStatus.pending);
+      expect(order.isPaid, isFalse);
+    });
+
+    test('photo orders have no total', () {
+      final order = AppOrder.fromMap(OrderKind.photo, 'o2', {
+        'status': 'out_for_delivery',
+        'imageUrl': 'https://a/list.jpg',
+      });
+      expect(order.total, isNull);
+      expect(order.status, OrderStatus.outForDelivery);
+    });
+
+    test('finished orders cannot be moved or cancelled', () {
+      for (final status in [
+        OrderStatus.delivered,
+        OrderStatus.rejected,
+        OrderStatus.cancelled,
+      ]) {
+        expect(status.nextForAdmin, isEmpty);
+        expect(status.customerCanCancel, isFalse);
+      }
+    });
+  });
+}

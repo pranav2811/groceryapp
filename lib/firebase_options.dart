@@ -83,5 +83,4 @@ class DefaultFirebaseOptions {
     authDomain: 'groceryapp-efe64.firebaseapp.com',
     storageBucket: 'groceryapp-efe64.appspot.com',
   );
-
 }
