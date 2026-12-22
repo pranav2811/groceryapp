@@ -223,30 +223,38 @@ class _Header extends StatelessWidget {
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                         ),
-                        Row(
-                          children: [
-                            if (address != null) ...[
-                              const Icon(
-                                Icons.location_on_rounded,
-                                size: 16,
-                                color: AppColors.accent,
-                              ),
-                              const SizedBox(width: 4),
-                            ],
-                            Expanded(
-                              child: Text(
-                                address == null
-                                    ? 'What do you need today?'
-                                    : '${address.type.label} · '
-                                        '${address.summary}',
-                                style: text.bodySmall?.copyWith(
-                                  color: Colors.white.withValues(alpha: 0.85),
+                        InkWell(
+                          onTap: () => Get.toNamed<void>(Routes.addresses),
+                          child: Row(
+                            children: [
+                              if (address != null) ...[
+                                const Icon(
+                                  Icons.location_on_rounded,
+                                  size: 16,
+                                  color: AppColors.accent,
                                 ),
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
+                                const SizedBox(width: 4),
+                              ],
+                              Expanded(
+                                child: Text(
+                                  address == null
+                                      ? 'Add your delivery address'
+                                      : '${address.type.label} · '
+                                          '${address.summary}',
+                                  style: text.bodySmall?.copyWith(
+                                    color: Colors.white.withValues(alpha: 0.85),
+                                  ),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
                               ),
-                            ),
-                          ],
+                              const Icon(
+                                Icons.expand_more_rounded,
+                                size: 18,
+                                color: Colors.white,
+                              ),
+                            ],
+                          ),
                         ),
                       ],
                     );

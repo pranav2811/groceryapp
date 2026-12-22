@@ -40,7 +40,7 @@ service cloud.firestore {
       allow read: if isUser(uid);
       allow create: if isUser(uid) && request.resource.data.role == 'customer';
       allow update: if isUser(uid)
-        && changesOnly(['name', 'email', 'address']);
+        && changesOnly(['name', 'email', 'address', 'addresses']);
     }
 
     match /inventory/{category} {

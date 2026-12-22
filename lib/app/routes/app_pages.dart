@@ -1,6 +1,7 @@
 import 'package:get/get.dart';
 
 import '../data/models/product.dart';
+import '../modules/address/address_book_view.dart';
 import '../modules/admin/admin_view.dart';
 import '../modules/auth/auth_controller.dart';
 import '../modules/auth/login_view.dart';
@@ -48,6 +49,7 @@ final appPages = <GetPage<dynamic>>[
     page: () => const CartView(),
     binding: BindingsBuilder.put(CartController.new),
   ),
+  GetPage(name: Routes.addresses, page: () => const AddressBookView()),
   GetPage(name: Routes.orders, page: () => const MyOrdersView()),
   GetPage(name: Routes.admin, page: () => const AdminView()),
 ];

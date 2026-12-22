@@ -7,7 +7,7 @@ class AppUser {
     required this.email,
     required this.phone,
     this.isAdmin = false,
-    this.address,
+    this.addresses = const [],
   });
 
   final String uid;
@@ -15,7 +15,11 @@ class AppUser {
   final String email;
   final String phone;
   final bool isAdmin;
-  final DeliveryAddress? address;
+
+  /// Saved addresses, the default one first.
+  final List<DeliveryAddress> addresses;
+
+  DeliveryAddress? get address => addresses.isEmpty ? null : addresses.first;
 
   factory AppUser.fromMap(String uid, Map<String, dynamic> data) => AppUser(
     uid: uid,
@@ -23,6 +27,15 @@ class AppUser {
     email: (data['email'] ?? '').toString(),
     phone: (data['phone'] ?? '').toString(),
     isAdmin: data['role'] == 'admin',
-    address: DeliveryAddress.tryParse(data['address']),
+    addresses: _parseAddresses(data),
   );
+
+  /// Older profiles hold a single `address` instead of a list.
+  static List<DeliveryAddress> _parseAddresses(Map<String, dynamic> data) {
+    final list = data['addresses'];
+    return [
+      for (final raw in list is List ? list : [data['address']])
+        if (DeliveryAddress.tryParse(raw) case final address?) address,
+    ];
+  }
 }

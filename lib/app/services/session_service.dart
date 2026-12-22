@@ -64,9 +64,30 @@ class SessionService extends GetxService {
     user.value = await _users.find(uid);
   }
 
-  Future<void> saveAddress(DeliveryAddress address) async {
+  static const maxAddresses = 10;
+
+  /// Adds [address], or replaces the one at [index].
+  Future<void> saveAddress(DeliveryAddress address, {int? index}) {
+    final addresses = [...user.value!.addresses];
+    if (index == null) {
+      addresses.add(address);
+    } else {
+      addresses[index] = address;
+    }
+    return _saveAddresses(addresses);
+  }
+
+  Future<void> deleteAddress(int index) =>
+      _saveAddresses([...user.value!.addresses]..removeAt(index));
+
+  Future<void> setDefaultAddress(int index) {
+    final addresses = [...user.value!.addresses];
+    return _saveAddresses([addresses.removeAt(index), ...addresses]);
+  }
+
+  Future<void> _saveAddresses(List<DeliveryAddress> addresses) async {
     final uid = user.value!.uid;
-    await _users.saveAddress(uid, address);
+    await _users.saveAddresses(uid, addresses);
     user.value = await _users.find(uid);
   }
 

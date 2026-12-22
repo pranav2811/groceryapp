@@ -7,6 +7,7 @@ import '../../components/busy_button.dart';
 import '../../components/message_view.dart';
 import '../../components/quantity_stepper.dart';
 import '../../data/models/cart.dart';
+import '../../routes/app_routes.dart';
 import '../../services/cart_service.dart';
 import '../../services/session_service.dart';
 import 'cart_controller.dart';
@@ -58,20 +59,28 @@ class _DeliverTo extends StatelessWidget {
   Widget build(BuildContext context) => Obx(() {
     final theme = Theme.of(context);
     final address = Get.find<SessionService>().user.value?.address;
-    if (address == null) return const SizedBox.shrink();
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),
       child: Card(
         child: ListTile(
           leading: Icon(Icons.location_on_rounded, color: theme.primaryColor),
           title: Text(
-            'Deliver to ${address.type.label}',
+            address == null
+                ? 'Where should we deliver?'
+                : 'Deliver to ${address.type.label}',
             style: theme.textTheme.titleSmall,
           ),
           subtitle: Text(
-            '${address.summary}\nYou can change this at checkout',
+            address?.summary ?? 'Add your address',
             style: theme.textTheme.bodySmall,
           ),
+          trailing: Text(
+            address == null ? 'Add' : 'Change',
+            style: theme.textTheme.titleSmall?.copyWith(
+              color: theme.primaryColor,
+            ),
+          ),
+          onTap: () => Get.toNamed<void>(Routes.addresses),
         ),
       ),
     );

@@ -125,6 +125,7 @@ abstract final class AppTheme {
       canvasColor: p.canvas,
       cardColor: p.card,
       dividerColor: p.divider,
+      dividerTheme: DividerThemeData(color: p.divider, thickness: 1),
       hintColor: p.body,
       scaffoldBackgroundColor: p.scaffold,
       iconTheme: IconThemeData(color: p.icon),

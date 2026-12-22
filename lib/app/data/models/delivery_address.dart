@@ -25,10 +25,14 @@ class DeliveryAddress {
   final String landmark;
   final AddressType type;
 
+  /// People often type "near" into the landmark themselves.
+  String get _landmarkText =>
+      landmark.toLowerCase().startsWith('near') ? landmark : 'near $landmark';
+
   String get summary => [
     flat,
     area,
-    if (landmark.isNotEmpty) 'near $landmark',
+    if (landmark.isNotEmpty) _landmarkText,
   ].where((part) => part.isNotEmpty).join(', ');
 
   Map<String, dynamic> toMap() => {

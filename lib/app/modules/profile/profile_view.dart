@@ -42,17 +42,23 @@ class ProfileView extends StatelessWidget {
                           trailing: const Icon(Icons.chevron_right_rounded),
                           onTap: () => Get.toNamed<void>(Routes.orders),
                         ),
-                        if (address != null) ...[
-                          const Divider(height: 1),
-                          ListTile(
-                            leading: Icon(
-                              Icons.location_on_rounded,
-                              color: theme.primaryColor,
-                            ),
-                            title: Text('${address.type.label} address'),
-                            subtitle: Text(address.summary),
+                        const Divider(height: 1),
+                        ListTile(
+                          leading: Icon(
+                            Icons.location_on_rounded,
+                            color: theme.primaryColor,
                           ),
-                        ],
+                          title: const Text('Saved addresses'),
+                          subtitle: Text(
+                            address == null
+                                ? 'Add where to deliver'
+                                : '${address.type.label} · ${address.summary}',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                          trailing: const Icon(Icons.chevron_right_rounded),
+                          onTap: () => Get.toNamed<void>(Routes.addresses),
+                        ),
                       ],
                     ),
                   );

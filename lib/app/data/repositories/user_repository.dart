@@ -31,6 +31,8 @@ class UserRepository {
     required String email,
   }) => _users.doc(uid).update({'name': name, 'email': email});
 
-  Future<void> saveAddress(String uid, DeliveryAddress address) =>
-      _users.doc(uid).update({'address': address.toMap()});
+  Future<void> saveAddresses(String uid, List<DeliveryAddress> addresses) =>
+      _users.doc(uid).update({
+        'addresses': [for (final address in addresses) address.toMap()],
+      });
 }

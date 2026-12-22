@@ -9,5 +9,6 @@ abstract final class Routes {
   static const productDetails = '/product-details';
   static const cart = '/cart';
   static const orders = '/orders';
+  static const addresses = '/addresses';
   static const admin = '/admin';
 }

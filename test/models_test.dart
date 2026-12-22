@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:groceryapp/app/data/models/app_order.dart';
+import 'package:groceryapp/app/data/models/app_user.dart';
 import 'package:groceryapp/app/data/models/delivery_address.dart';
 import 'package:groceryapp/app/data/models/product.dart';
 
@@ -73,6 +74,35 @@ void main() {
         'paymentMethod': 'cod',
       });
       expect(copy?.flat, '12B');
+    });
+
+    test('does not say near twice', () {
+      final copy =
+          DeliveryAddress.tryParse({
+            ...address.toMap(),
+            'nearbyLandmark': 'Near the hospital',
+          })!;
+      expect(copy.summary, '12B, Sector 62, Near the hospital');
+    });
+
+    test('profiles hold a list, or a single address if older', () {
+      final older = AppUser.fromMap('u', {'address': address.toMap()});
+      expect(older.addresses, hasLength(1));
+      final newer = AppUser.fromMap('u', {
+        'address': address.toMap(),
+        'addresses': [
+          {...address.toMap(), 'flatHouseFloorBuilding': '7A'},
+          address.toMap(),
+        ],
+      });
+      expect(newer.addresses, hasLength(2));
+      expect(newer.address?.flat, '7A');
+      final emptied = AppUser.fromMap('u', {
+        'address': address.toMap(),
+        'addresses': <Object>[],
+      });
+      expect(emptied.address, isNull);
+      expect(AppUser.fromMap('u', {}).address, isNull);
     });
 
     test('is null when there is nothing usable', () {
