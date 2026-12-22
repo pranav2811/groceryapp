@@ -88,14 +88,12 @@ class _HomeViewState extends State<HomeView> {
                   key: ObjectKey(search),
                   loader: search,
                   loading: const ProductGridSkeleton(),
-                  builder:
-                      (products) =>
-                          products.isEmpty
-                              ? const MessageView(
-                                icon: Icons.search_off_rounded,
-                                text: 'No products match your search',
-                              )
-                              : ProductGrid(products: products, embedded: true),
+                  builder: (products) => products.isEmpty
+                      ? const MessageView(
+                          icon: Icons.search_off_rounded,
+                          text: 'No products match your search',
+                        )
+                      : ProductGrid(products: products, embedded: true),
                 );
               }),
             ),
@@ -107,32 +105,30 @@ class _HomeViewState extends State<HomeView> {
 
   Widget _buildSearchBox() => ListenableBuilder(
     listenable: _search,
-    builder:
-        (context, _) => TextField(
-          controller: _search,
-          textInputAction: TextInputAction.search,
-          onChanged: _controller.onSearchChanged,
-          style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-            color: Theme.of(context).colorScheme.onSurface,
-          ),
-          decoration: InputDecoration(
-            hintText: 'Search for milk, bread, fruit…',
-            hintStyle: Theme.of(context).textTheme.bodyMedium,
-            isDense: true,
-            prefixIcon: Icon(
-              Icons.search_rounded,
-              color: Theme.of(context).primaryColor,
-            ),
-            suffixIcon:
-                _search.text.isEmpty
-                    ? null
-                    : IconButton(
-                      tooltip: 'Clear search',
-                      onPressed: _clearSearch,
-                      icon: const Icon(Icons.close_rounded),
-                    ),
-          ),
+    builder: (context, _) => TextField(
+      controller: _search,
+      textInputAction: TextInputAction.search,
+      onChanged: _controller.onSearchChanged,
+      style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+        color: Theme.of(context).colorScheme.onSurface,
+      ),
+      decoration: InputDecoration(
+        hintText: 'Search for milk, bread, fruit…',
+        hintStyle: Theme.of(context).textTheme.bodyMedium,
+        isDense: true,
+        prefixIcon: Icon(
+          Icons.search_rounded,
+          color: Theme.of(context).primaryColor,
         ),
+        suffixIcon: _search.text.isEmpty
+            ? null
+            : IconButton(
+                tooltip: 'Clear search',
+                onPressed: _clearSearch,
+                icon: const Icon(Icons.close_rounded),
+              ),
+      ),
+    ),
   );
 
   Widget _buildBrowse() => Column(
@@ -148,11 +144,10 @@ class _HomeViewState extends State<HomeView> {
       LoaderView(
         loader: _controller.categories,
         loading: const CategoryGridSkeleton(count: _maxCategories, columns: 4),
-        builder:
-            (categories) => CategoryGrid(
-              categories: categories.take(_maxCategories).toList(),
-              embedded: true,
-            ),
+        builder: (categories) => CategoryGrid(
+          categories: categories.take(_maxCategories).toList(),
+          embedded: true,
+        ),
       ),
       const SizedBox(height: 20),
       _PhotoOrderBanner(onTap: widget.onPhotoOrder),
@@ -166,14 +161,12 @@ class _HomeViewState extends State<HomeView> {
       LoaderView(
         loader: _controller.picks,
         loading: const ProductGridSkeleton(),
-        builder:
-            (products) =>
-                products.isEmpty
-                    ? const MessageView(
-                      icon: Icons.shopping_basket_outlined,
-                      text: 'New products are on their way',
-                    )
-                    : ProductGrid(products: products, embedded: true),
+        builder: (products) => products.isEmpty
+            ? const MessageView(
+                icon: Icons.shopping_basket_outlined,
+                text: 'New products are on their way',
+              )
+            : ProductGrid(products: products, embedded: true),
       ),
     ],
   );
@@ -210,6 +203,7 @@ class _Header extends StatelessWidget {
                     final address = user?.address;
                     final greeting = greetingFor(DateTime.now());
                     return Column(
+                      mainAxisSize: MainAxisSize.min,
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
@@ -240,7 +234,7 @@ class _Header extends StatelessWidget {
                                   address == null
                                       ? 'Add your delivery address'
                                       : '${address.type.label} · '
-                                          '${address.summary}',
+                                            '${address.summary}',
                                   style: text.bodySmall?.copyWith(
                                     color: Colors.white.withValues(alpha: 0.85),
                                   ),
@@ -333,8 +327,9 @@ class _OffersState extends State<_Offers> {
                     height: 6,
                     margin: const EdgeInsets.symmetric(horizontal: 3),
                     decoration: BoxDecoration(
-                      color:
-                          i == _page ? theme.primaryColor : theme.dividerColor,
+                      color: i == _page
+                          ? theme.primaryColor
+                          : theme.dividerColor,
                       borderRadius: BorderRadius.circular(3),
                     ),
                   ),
