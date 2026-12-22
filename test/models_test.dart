@@ -96,6 +96,25 @@ void main() {
       expect(order.isPaid, isFalse);
     });
 
+    test('items lead to an image in both order formats', () {
+      final items =
+          AppOrder.fromMap(OrderKind.cart, 'o3', {
+            'items': [
+              {'name': 'Milk', 'price': 30, 'image': 'https://a/milk.jpg'},
+              {
+                'name': 'Tea',
+                'price': 9,
+                'category': 'Drinks',
+                'productId': 't',
+              },
+            ],
+          }).items;
+      expect(items.first.imageUrl, 'https://a/milk.jpg');
+      expect(items.last.imageUrl, isEmpty);
+      expect(items.last.category, 'Drinks');
+      expect(items.last.productId, 't');
+    });
+
     test('photo orders have no total', () {
       final order = AppOrder.fromMap(OrderKind.photo, 'o2', {
         'status': 'out_for_delivery',

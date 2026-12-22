@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:get/get.dart';
 
+import '../../../config/theme/app_theme.dart';
 import '../../../utils/constants.dart';
 import '../../../utils/validators.dart';
 import '../../components/busy_button.dart';
@@ -41,8 +42,17 @@ class _LoginViewState extends State<LoginView> {
             key: _form,
             child: Column(
               children: [
-                Image.asset(Constants.wordmark, width: 180, height: 180),
-                const SizedBox(height: 16),
+                // The logo has dark lettering, so its panel stays light.
+                Container(
+                  width: double.infinity,
+                  height: 200,
+                  decoration: BoxDecoration(
+                    color: AppColors.logoPanel,
+                    borderRadius: BorderRadius.circular(24),
+                  ),
+                  child: Image.asset(Constants.wordmark),
+                ),
+                const SizedBox(height: 28),
                 Text('Log in or sign up', style: text.headlineMedium),
                 const SizedBox(height: 8),
                 Text('We will text you a 6-digit code', style: text.bodyMedium),

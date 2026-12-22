@@ -1,12 +1,10 @@
 import 'package:flutter/material.dart';
-import 'package:get/get.dart';
 
 import '../../../utils/formatters.dart';
 import '../../components/app_image.dart';
+import '../../components/cart_bar.dart';
 import '../../components/quantity_stepper.dart';
 import '../../data/models/product.dart';
-import '../../routes/app_routes.dart';
-import '../../services/cart_service.dart';
 
 class ProductDetailsView extends StatefulWidget {
   const ProductDetailsView({super.key, required this.product});
@@ -23,85 +21,88 @@ class _ProductDetailsViewState extends State<ProductDetailsView> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final text = theme.textTheme;
     final product = widget.product;
     final images = product.imageUrls.isEmpty ? [''] : product.imageUrls;
     return Scaffold(
-      appBar: AppBar(),
+      appBar: AppBar(title: Text(product.category)),
+      bottomNavigationBar: const CartBar(),
       body: ListView(
-        padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
+        padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
         children: [
-          Container(
-            height: 300,
-            decoration: BoxDecoration(
-              color: theme.cardColor,
-              borderRadius: BorderRadius.circular(24),
-            ),
-            clipBehavior: Clip.antiAlias,
-            child: PageView.builder(
-              itemCount: images.length,
-              onPageChanged: (page) => setState(() => _page = page),
-              itemBuilder: (_, i) => AppImage(images[i], fit: BoxFit.contain),
-            ),
-          ),
-          if (images.length > 1) ...[
-            const SizedBox(height: 12),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.center,
+          Card(
+            child: Column(
               children: [
-                for (var i = 0; i < images.length; i++)
-                  Container(
-                    width: 8,
-                    height: 8,
-                    margin: const EdgeInsets.symmetric(horizontal: 3),
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      color:
-                          i == _page ? theme.primaryColor : theme.dividerColor,
+                SizedBox(
+                  height: 300,
+                  child: PageView.builder(
+                    itemCount: images.length,
+                    onPageChanged: (page) => setState(() => _page = page),
+                    itemBuilder:
+                        (_, i) => Padding(
+                          padding: const EdgeInsets.all(16),
+                          child: AppImage(images[i], fit: BoxFit.contain),
+                        ),
+                  ),
+                ),
+                if (images.length > 1)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 14),
+                    child: Text(
+                      '${_page + 1} of ${images.length}',
+                      style: text.bodySmall,
                     ),
                   ),
               ],
             ),
-          ],
-          const SizedBox(height: 24),
-          Text(product.name, style: theme.textTheme.headlineMedium),
-          if (product.weight.isNotEmpty) ...[
-            const SizedBox(height: 4),
-            Text(product.weight, style: theme.textTheme.bodyMedium),
-          ],
+          ),
           const SizedBox(height: 12),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Text(
-                product.canBuy ? formatRupees(product.price) : 'Out of stock',
-                style: theme.textTheme.titleLarge?.copyWith(
-                  color: product.canBuy ? theme.primaryColor : theme.hintColor,
-                ),
+          Card(
+            child: Padding(
+              padding: const EdgeInsets.all(18),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(product.name, style: text.headlineSmall),
+                  if (product.weight.isNotEmpty) ...[
+                    const SizedBox(height: 4),
+                    Text(product.weight, style: text.bodyMedium),
+                  ],
+                  const SizedBox(height: 14),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          product.canBuy
+                              ? formatRupees(product.price)
+                              : 'Out of stock',
+                          style: text.headlineMedium,
+                        ),
+                      ),
+                      if (product.canBuy) QuantityStepper(product: product),
+                    ],
+                  ),
+                ],
               ),
-              if (product.canBuy) QuantityStepper(product: product),
-            ],
+            ),
           ),
           if (product.description.isNotEmpty) ...[
-            const SizedBox(height: 20),
-            Text(product.description, style: theme.textTheme.bodyMedium),
+            const SizedBox(height: 12),
+            Card(
+              child: Padding(
+                padding: const EdgeInsets.all(18),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text('About this product', style: text.titleMedium),
+                    const SizedBox(height: 6),
+                    Text(product.description, style: text.bodyMedium),
+                  ],
+                ),
+              ),
+            ),
           ],
         ],
-      ),
-      bottomNavigationBar: SafeArea(
-        minimum: const EdgeInsets.all(20),
-        child: Obx(() {
-          final inCart =
-              Get.find<CartService>().cart.quantityOf(product.key) > 0;
-          return FilledButton(
-            onPressed:
-                inCart
-                    ? () => Get.toNamed<void>(Routes.cart)
-                    : product.canBuy
-                    ? () => addToCart(product)
-                    : null,
-            child: Text(inCart ? 'View cart' : 'Add to cart'),
-          );
-        }),
       ),
     );
   }

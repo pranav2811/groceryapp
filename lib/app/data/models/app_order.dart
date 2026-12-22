@@ -54,11 +54,20 @@ class OrderItem {
     required this.name,
     required this.price,
     required this.quantity,
+    this.imageUrl = '',
+    this.category = '',
+    this.productId = '',
   });
 
   final String name;
   final double price;
   final int quantity;
+
+  /// Saved only by the first version of the app. Newer orders store
+  /// [category] and [productId], which lead to the product's current image.
+  final String imageUrl;
+  final String category;
+  final String productId;
 
   double get total => price * quantity;
 
@@ -66,6 +75,9 @@ class OrderItem {
     name: (data['name'] ?? 'Item').toString(),
     price: Product.parsePrice(data['price']),
     quantity: int.tryParse('${data['quantity'] ?? 1}') ?? 1,
+    imageUrl: (data['image'] ?? '').toString(),
+    category: (data['category'] ?? '').toString(),
+    productId: (data['productId'] ?? '').toString(),
   );
 }
 

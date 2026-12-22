@@ -19,6 +19,16 @@ class CartService extends GetxService {
     return added;
   }
 
+  /// Adds up to [quantity] of [product] and returns how many fitted.
+  int addMany(Product product, int quantity) {
+    var added = 0;
+    while (added < quantity && cart.add(product)) {
+      added++;
+    }
+    if (added > 0) _changed();
+    return added;
+  }
+
   void decrease(Product product) {
     cart.decrease(product.key);
     _changed();

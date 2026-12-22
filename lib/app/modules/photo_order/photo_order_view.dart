@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:image_picker/image_picker.dart';
 
+import '../../../config/theme/app_theme.dart';
 import '../../components/busy_button.dart';
 import '../../components/feedback.dart';
 import '../../data/repositories/order_repository.dart';
@@ -87,7 +88,15 @@ class _PhotoOrderViewState extends State<PhotoOrderView> {
       child: SingleChildScrollView(
         child: Column(
           children: [
-            Icon(Icons.receipt_long, size: 88, color: theme.primaryColor),
+            const CircleAvatar(
+              radius: 64,
+              backgroundColor: AppColors.accent,
+              child: Icon(
+                Icons.receipt_long_rounded,
+                size: 60,
+                color: AppColors.onAccent,
+              ),
+            ),
             const SizedBox(height: 20),
             Text(
               'Send us your shopping list',

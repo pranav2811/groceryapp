@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
+import '../../components/cart_bar.dart';
 import '../../components/loader.dart';
 import '../../components/message_view.dart';
 import '../../components/product_card.dart';
@@ -32,16 +33,17 @@ class _ProductsViewState extends State<ProductsView> {
   @override
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(title: Text(widget.category)),
+    bottomNavigationBar: const CartBar(),
     body: Column(
       children: [
         Padding(
-          padding: const EdgeInsets.fromLTRB(20, 8, 20, 0),
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
           child: TextField(
             onChanged:
                 (value) => setState(() => _filter = value.trim().toLowerCase()),
             decoration: InputDecoration(
               hintText: 'Search in ${widget.category}',
-              prefixIcon: const Icon(Icons.search),
+              prefixIcon: const Icon(Icons.search_rounded),
             ),
           ),
         ),
@@ -50,6 +52,7 @@ class _ProductsViewState extends State<ProductsView> {
             // The filter is not reactive state, so rebuild when it changes.
             key: ValueKey(_filter),
             loader: _loader,
+            loading: const ProductGridSkeleton(padding: EdgeInsets.all(16)),
             builder: (products) {
               final shown = [
                 for (final p in products)

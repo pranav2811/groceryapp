@@ -79,6 +79,29 @@ class CatalogRepository {
     return Map.fromEntries(entries);
   }
 
+  /// Returns null when the product no longer exists.
+  Future<Product?> product(String category, String id) async {
+    final data = (await _items(category).doc(id).get()).data();
+    return data == null ? null : Product.fromMap(category, id, data);
+  }
+
+  final _imageUrls = <String, Future<String>>{};
+
+  /// The product's image, or an empty string if it is gone. Remembered while
+  /// the app runs, because order lists ask for the same products repeatedly.
+  Future<String> imageUrlOf(String category, String id) {
+    final key = '$category/$id';
+    return _imageUrls[key] ??= () async {
+      try {
+        return (await product(category, id))?.imageUrl ?? '';
+      } catch (_) {
+        // Do not remember a failure, so that it is tried again next time.
+        _imageUrls.remove(key)?.ignore();
+        return '';
+      }
+    }();
+  }
+
   /// A random selection, at most two per category.
   Future<List<Product>> freshPicks({int count = 8}) async {
     final snapshot = await _db.collectionGroup('items').limit(60).get();

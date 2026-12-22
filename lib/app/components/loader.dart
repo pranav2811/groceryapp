@@ -32,6 +32,7 @@ class LoaderView<T extends Object> extends StatelessWidget {
     required this.loader,
     required this.builder,
     this.error,
+    this.loading = const LoadingView(),
   });
 
   final Loader<T> loader;
@@ -40,13 +41,16 @@ class LoaderView<T extends Object> extends StatelessWidget {
   /// Replaces the full-size error message where there is little room.
   final Widget? error;
 
+  /// Shown until the value arrives.
+  final Widget loading;
+
   @override
   Widget build(BuildContext context) => Obx(() {
     final value = loader.value.value;
     if (loader.failed.value && value == null) {
       return error ?? MessageView.error(onRetry: loader.load);
     }
-    if (value == null) return const LoadingView();
+    if (value == null) return loading;
     return builder(value);
   });
 }
