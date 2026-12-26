@@ -4,6 +4,7 @@ import 'package:get/get.dart';
 import '../../components/category_tile.dart';
 import '../../components/loader.dart';
 import '../../components/message_view.dart';
+import '../../components/skeleton.dart';
 import '../home/home_controller.dart';
 
 class CategoryView extends StatelessWidget {
@@ -12,14 +13,15 @@ class CategoryView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final loader = Get.find<HomeController>().categories;
+    const padding = EdgeInsets.all(16);
     return Scaffold(
-      appBar: AppBar(title: const Text('All categories')),
+      appBar: AppBar(title: const Text('What are you looking for?')),
       body: LoaderView(
         loader: loader,
-        loading: const CategoryGridSkeleton(
-          count: 9,
-          columns: 3,
-          padding: EdgeInsets.all(16),
+        loading: SkeletonGrid(
+          count: 6,
+          delegate: CategoryCard.delegate(context),
+          padding: padding,
         ),
         builder:
             (categories) =>
@@ -30,7 +32,15 @@ class CategoryView extends StatelessWidget {
                     )
                     : RefreshIndicator(
                       onRefresh: loader.load,
-                      child: CategoryGrid(categories: categories, columns: 3),
+                      child: GridView.builder(
+                        physics: const AlwaysScrollableScrollPhysics(),
+                        padding: padding,
+                        gridDelegate: CategoryCard.delegate(context),
+                        itemCount: categories.length,
+                        itemBuilder:
+                            (_, i) =>
+                                CategoryCard(category: categories[i], index: i),
+                      ),
                     ),
       ),
     );

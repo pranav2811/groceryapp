@@ -1,4 +1,8 @@
-String formatRupees(double amount) => '₹${amount.toStringAsFixed(2)}';
+/// `₹348`, or `₹348.50` when there are paise.
+String formatRupees(double amount) {
+  final text = amount.toStringAsFixed(2);
+  return '₹${text.endsWith('.00') ? text.substring(0, text.length - 3) : text}';
+}
 
 /// Formats a local date as `5 Mar 2026, 4:07 PM`.
 String formatDateTime(DateTime value) {

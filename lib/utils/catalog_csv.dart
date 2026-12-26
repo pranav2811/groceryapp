@@ -33,6 +33,7 @@ class CatalogCsv {
     'images': [
       'imageurls', 'imageurl', 'imgurl', 'images', 'image', 'pictures', //
     ],
+    'mrp': ['mrp', 'originalprice', 'listprice'],
     'description': ['description', 'desc'],
     'weight': ['weight', 'unit', 'size'],
   };
@@ -96,6 +97,8 @@ class CatalogCsv {
             'nameLower': name.toLowerCase(),
             'price': price,
             'stock': true,
+            if (columns.containsKey('mrp'))
+              'mrp': Product.parsePrice(cell('mrp')),
             if (cell('description').isNotEmpty)
               'description': cell('description'),
             if (cell('weight').isNotEmpty) 'weight': cell('weight'),

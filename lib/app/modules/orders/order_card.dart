@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
+import '../../../config/theme/app_theme.dart';
 import '../../../utils/formatters.dart';
 import '../../components/app_image.dart';
 import '../../data/models/app_order.dart';
@@ -262,7 +263,12 @@ class _Thumbnail extends StatelessWidget {
     borderRadius: BorderRadius.circular(10),
     child: ColoredBox(
       color: Theme.of(context).scaffoldBackgroundColor,
-      child: AppImage(url, width: size, height: size),
+      child: AppImage(
+        url,
+        width: size,
+        height: size,
+        panel: AppColors.photoPanel,
+      ),
     ),
   );
 }

@@ -8,6 +8,7 @@ class Product {
     this.weight = '',
     this.imageUrls = const [],
     this.inStock = true,
+    this.mrp = 0,
   });
 
   /// Firestore document id, unique only within [category].
@@ -20,10 +21,17 @@ class Product {
   final List<String> imageUrls;
   final bool inStock;
 
+  /// The printed maximum price, or 0 if unknown.
+  final double mrp;
+
   /// Unique across the whole catalogue.
   String get key => '$category/$id';
 
   String get imageUrl => imageUrls.isEmpty ? '' : imageUrls.first;
+
+  /// Whole percent below the MRP, rounded down so it is never overstated.
+  int get discountPercent =>
+      price > 0 && mrp > price ? ((mrp - price) / mrp * 100).floor() : 0;
 
   bool get canBuy => inStock && price > 0;
 
@@ -57,6 +65,7 @@ class Product {
       ),
       imageUrls: _parseImages(data),
       inStock: data['stock'] != false,
+      mrp: parsePrice(data['mrp']),
     );
   }
 
@@ -92,6 +101,7 @@ class Product {
     'weight': weight,
     'image': imageUrl,
     'stock': inStock,
+    'mrp': mrp,
   };
 
   factory Product.fromJson(Map<String, dynamic> json) =>

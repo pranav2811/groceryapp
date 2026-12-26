@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
+import '../../config/theme/app_theme.dart';
 import '../../utils/formatters.dart';
 import '../data/models/product.dart';
 import '../routes/app_routes.dart';
@@ -29,16 +30,22 @@ class ProductCard extends StatelessWidget {
                 fit: StackFit.expand,
                 children: [
                   Padding(
-                    // Leaves the lower edge free for the ADD button.
-                    padding: const EdgeInsets.fromLTRB(8, 8, 8, 18),
-                    child: ClipRRect(
-                      borderRadius: BorderRadius.circular(12),
-                      child: Opacity(
-                        opacity: product.canBuy ? 1 : 0.4,
-                        child: AppImage(product.imageUrl),
+                    // The ADD button hangs over the lower edge.
+                    padding: const EdgeInsets.only(bottom: 18),
+                    child: Opacity(
+                      opacity: product.canBuy ? 1 : 0.4,
+                      child: AppImage(
+                        product.imageUrl,
+                        panel: AppColors.photoPanel,
                       ),
                     ),
                   ),
+                  if (product.discountPercent > 0)
+                    Positioned(
+                      left: 0,
+                      top: 12,
+                      child: DiscountBadge(product.discountPercent),
+                    ),
                   Positioned(
                     right: 12,
                     bottom: 0,
@@ -69,7 +76,7 @@ class ProductCard extends StatelessWidget {
                       overflow: TextOverflow.ellipsis,
                     ),
                   const SizedBox(height: 6),
-                  Text(formatRupees(product.price), style: text.titleMedium),
+                  PriceText(product: product, style: text.titleMedium),
                 ],
               ),
             ),
@@ -78,6 +85,55 @@ class ProductCard extends StatelessWidget {
       ),
     );
   }
+}
+
+class DiscountBadge extends StatelessWidget {
+  const DiscountBadge(this.percent, {super.key});
+
+  final int percent;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.fromLTRB(10, 4, 10, 4),
+    decoration: const BoxDecoration(
+      color: AppColors.accent,
+      borderRadius: BorderRadius.horizontal(right: Radius.circular(10)),
+    ),
+    child: Text(
+      '$percent% OFF',
+      style: Theme.of(context).textTheme.bodySmall?.copyWith(
+        color: AppColors.onAccent,
+        fontWeight: FontWeight.w600,
+      ),
+    ),
+  );
+}
+
+/// The price, with the MRP struck through when there is a discount.
+class PriceText extends StatelessWidget {
+  const PriceText({super.key, required this.product, required this.style});
+
+  final Product product;
+  final TextStyle? style;
+
+  @override
+  Widget build(BuildContext context) => Text.rich(
+    TextSpan(
+      text: formatRupees(product.price),
+      style: style,
+      children: [
+        if (product.discountPercent > 0)
+          TextSpan(
+            text: '  ${formatRupees(product.mrp)}',
+            style: Theme.of(context).textTheme.bodySmall?.copyWith(
+              decoration: TextDecoration.lineThrough,
+            ),
+          ),
+      ],
+    ),
+    maxLines: 1,
+    overflow: TextOverflow.ellipsis,
+  );
 }
 
 class _OutOfStock extends StatelessWidget {

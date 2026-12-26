@@ -22,16 +22,13 @@ class CategoryTile extends StatelessWidget {
     child: Column(
       children: [
         Expanded(
-          child: Container(
-            width: double.infinity,
-            padding: const EdgeInsets.all(8),
-            decoration: BoxDecoration(
-              color: AppColors.tint(context, index),
-              borderRadius: BorderRadius.circular(18),
-            ),
-            child: ClipRRect(
-              borderRadius: BorderRadius.circular(12),
-              child: AppImage(category.imageUrl),
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(20),
+            child: AppImage(
+              category.imageUrl,
+              width: double.infinity,
+              height: double.infinity,
+              panel: AppColors.tint(index),
             ),
           ),
         ),
@@ -112,4 +109,76 @@ class CategoryGridSkeleton extends StatelessWidget {
     delegate: CategoryGrid.delegate(context, columns),
     padding: padding,
   );
+}
+
+/// A large card with the name on it, for the categories tab.
+class CategoryCard extends StatelessWidget {
+  const CategoryCard({super.key, required this.category, required this.index});
+
+  final Category category;
+  final int index;
+
+  static SliverGridDelegate delegate(BuildContext context) =>
+      SliverGridDelegateWithMaxCrossAxisExtent(
+        maxCrossAxisExtent: 280,
+        crossAxisSpacing: 12,
+        mainAxisSpacing: 12,
+        mainAxisExtent: 142 + MediaQuery.textScalerOf(context).scale(56),
+      );
+
+  @override
+  Widget build(BuildContext context) {
+    final tint = AppColors.tint(index);
+    return Material(
+      color: tint,
+      borderRadius: BorderRadius.circular(24),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap:
+            () => Get.toNamed<void>(Routes.products, arguments: category.name),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 14, 12, 4),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(
+                    child: Text(
+                      category.name,
+                      style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                        color: AppColors.onTint,
+                        height: 1.25,
+                      ),
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                  const SizedBox(width: 6),
+                  const CircleAvatar(
+                    radius: 13,
+                    backgroundColor: AppColors.onTint,
+                    child: Icon(
+                      Icons.arrow_forward_rounded,
+                      size: 16,
+                      color: Colors.white,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            Expanded(
+              child: AppImage(
+                category.imageUrl,
+                fit: BoxFit.contain,
+                panel: tint,
+              ),
+            ),
+            const SizedBox(height: 8),
+          ],
+        ),
+      ),
+    );
+  }
 }

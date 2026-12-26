@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 /// Colours that differ between the light and dark themes.
 class _Palette {
@@ -71,25 +72,22 @@ abstract final class AppColors {
 
   static const logoPanel = Color(0xFFE3F4E6);
 
+  /// Behind product photos. Light in both themes, because the photos have
+  /// white backgrounds that blend into it.
+  static const photoPanel = Color(0xFFF1F5EF);
+  static const onTint = Color(0xFF17211B);
+
   static const _tints = [
-    Color(0xFFE3F4E6),
-    Color(0xFFFFF0D6),
-    Color(0xFFFFE5E0),
-    Color(0xFFE2EFFB),
-    Color(0xFFF1E8FA),
-    Color(0xFFE0F3F0),
+    Color(0xFFD5F2DC),
+    Color(0xFFFFE6B3),
+    Color(0xFFFFD5CA),
+    Color(0xFFD0E6FF),
+    Color(0xFFE6D8FB),
+    Color(0xFFC9EEE8),
   ];
 
-  /// A soft background for category tiles, steady for a given [index].
-  static Color tint(BuildContext context, int index) {
-    final tint = _tints[index % _tints.length];
-    return Theme.of(context).brightness == Brightness.light
-        ? tint
-        : Color.alphaBlend(
-          tint.withValues(alpha: 0.12),
-          Theme.of(context).cardColor,
-        );
-  }
+  /// The background of a category, steady for a given [index].
+  static Color tint(int index) => _tints[index % _tints.length];
 }
 
 abstract final class AppTheme {
@@ -109,10 +107,15 @@ abstract final class AppTheme {
     TextStyle heading(double size) => TextStyle(
       fontSize: size,
       fontWeight: FontWeight.w600,
+      letterSpacing: -0.2,
       color: p.heading,
     );
-    TextStyle body(double size, [FontWeight? weight]) =>
-        TextStyle(fontSize: size, fontWeight: weight, color: p.body);
+    TextStyle body(double size, [FontWeight? weight]) => TextStyle(
+      fontSize: size,
+      fontWeight: weight,
+      letterSpacing: 0,
+      color: p.body,
+    );
 
     return ThemeData(
       useMaterial3: true,
@@ -138,15 +141,31 @@ abstract final class AppTheme {
         bodyLarge: body(16, FontWeight.w500),
         bodyMedium: body(14),
         bodySmall: body(12),
-        labelLarge: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+        labelLarge: const TextStyle(
+          fontSize: 15,
+          fontWeight: FontWeight.w600,
+          letterSpacing: 0,
+        ),
       ),
       appBarTheme: AppBarTheme(
         elevation: 0,
         scrolledUnderElevation: 0,
-        centerTitle: true,
-        backgroundColor: p.scaffold,
-        foregroundColor: p.heading,
-        titleTextStyle: heading(18).copyWith(fontFamily: 'Poppins'),
+        centerTitle: false,
+        backgroundColor: AppColors.header,
+        foregroundColor: Colors.white,
+        systemOverlayStyle: SystemUiOverlayStyle.light,
+        titleTextStyle: heading(
+          20,
+        ).copyWith(fontFamily: 'Poppins', color: Colors.white),
+        shape: const RoundedRectangleBorder(
+          borderRadius: BorderRadius.vertical(bottom: Radius.circular(24)),
+        ),
+      ),
+      tabBarTheme: const TabBarThemeData(
+        labelColor: Colors.white,
+        unselectedLabelColor: Colors.white70,
+        indicatorColor: AppColors.accent,
+        dividerColor: Colors.transparent,
       ),
       filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(

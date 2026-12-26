@@ -70,7 +70,7 @@ class _CsvImportViewState extends State<CsvImportView> {
         children: [
           Text(
             'The first row must name the columns. Name, Category and Price '
-            'are required; Weight, Description and Image URLs are optional.\n\n'
+            'are required; MRP, Weight, Description and Image URLs are optional.\n\n'
             'Importing the same product again updates it.',
             style: text.bodyMedium,
           ),

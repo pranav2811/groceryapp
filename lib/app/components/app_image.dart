@@ -9,12 +9,17 @@ class AppImage extends StatelessWidget {
     this.width,
     this.height,
     this.fit = BoxFit.cover,
+    this.panel,
   });
 
   final String url;
   final double? width;
   final double? height;
   final BoxFit fit;
+
+  /// Paints this colour behind the photo and through its white background, so
+  /// that the photo has no visible edges.
+  final Color? panel;
 
   @override
   Widget build(BuildContext context) {
@@ -25,18 +30,28 @@ class AppImage extends StatelessWidget {
         child: Icon(
           Icons.shopping_basket_outlined,
           size: 32,
-          color: Theme.of(context).hintColor,
+          color: panel == null ? Theme.of(context).hintColor : Colors.black38,
         ),
       ),
     );
-    if (url.isEmpty) return fallback;
-    return CachedNetworkImage(
-      imageUrl: url,
-      width: width,
-      height: height,
-      fit: fit,
-      placeholder: (_, _) => SizedBox(width: width, height: height),
-      errorWidget: (_, _, _) => fallback,
-    );
+    final background = panel;
+    if (background != null) {
+      return ColoredBox(
+        color: background,
+        child: url.isEmpty ? fallback : _buildPhoto(fallback),
+      );
+    }
+    return url.isEmpty ? fallback : _buildPhoto(fallback);
   }
+
+  Widget _buildPhoto(Widget fallback) => CachedNetworkImage(
+    imageUrl: url,
+    width: width,
+    height: height,
+    fit: fit,
+    placeholder: (_, _) => SizedBox(width: width, height: height),
+    errorWidget: (_, _, _) => fallback,
+    color: panel,
+    colorBlendMode: panel == null ? null : BlendMode.multiply,
+  );
 }

@@ -26,6 +26,14 @@ class Cart {
   int get count => _items.values.fold(0, (sum, item) => sum + item.quantity);
   double get total => _items.values.fold(0, (sum, item) => sum + item.total);
 
+  /// How much less than the MRP the cart costs.
+  double get savings => _items.values.fold(0, (sum, item) {
+    final product = item.product;
+    return product.discountPercent == 0
+        ? sum
+        : sum + (product.mrp - product.price) * item.quantity;
+  });
+
   int quantityOf(String productKey) => _items[productKey]?.quantity ?? 0;
 
   /// Returns false when the product cannot be bought or is at the limit.

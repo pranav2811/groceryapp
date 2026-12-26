@@ -32,6 +32,9 @@ class _ProductFormViewState extends State<ProductFormView> {
   late final _price = TextEditingController(
     text: _product?.price.toStringAsFixed(2),
   );
+  late final _mrp = TextEditingController(
+    text: (_product?.mrp ?? 0) > 0 ? _product!.mrp.toStringAsFixed(2) : null,
+  );
   late final _weight = TextEditingController(text: _product?.weight);
   late final _description = TextEditingController(text: _product?.description);
   late var _inStock = _product?.inStock ?? true;
@@ -40,7 +43,7 @@ class _ProductFormViewState extends State<ProductFormView> {
 
   @override
   void dispose() {
-    for (final c in [_name, _price, _weight, _description]) {
+    for (final c in [_name, _price, _mrp, _weight, _description]) {
       c.dispose();
     }
     super.dispose();
@@ -67,6 +70,7 @@ class _ProductFormViewState extends State<ProductFormView> {
         id: _product?.id,
         name: _name.text.trim(),
         price: double.parse(_price.text.trim()),
+        mrp: double.tryParse(_mrp.text.trim()) ?? 0,
         weight: _weight.text.trim(),
         description: _description.text.trim(),
         inStock: _inStock,
@@ -146,6 +150,22 @@ class _ProductFormViewState extends State<ProductFormView> {
                     prefixText: '₹ ',
                   ),
                   validator: Validators.price,
+                ),
+                const SizedBox(height: 12),
+                TextFormField(
+                  controller: _mrp,
+                  textInputAction: TextInputAction.next,
+                  keyboardType: const TextInputType.numberWithOptions(
+                    decimal: true,
+                  ),
+                  decoration: const InputDecoration(
+                    labelText: 'MRP (optional)',
+                    helperText: 'Shown crossed out when above the price',
+                    prefixText: '₹ ',
+                  ),
+                  validator:
+                      (v) =>
+                          (v ?? '').trim().isEmpty ? null : Validators.price(v),
                 ),
                 const SizedBox(height: 12),
                 TextFormField(

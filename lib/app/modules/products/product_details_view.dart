@@ -1,8 +1,9 @@
 import 'package:flutter/material.dart';
 
-import '../../../utils/formatters.dart';
+import '../../../config/theme/app_theme.dart';
 import '../../components/app_image.dart';
 import '../../components/cart_bar.dart';
+import '../../components/product_card.dart';
 import '../../components/quantity_stepper.dart';
 import '../../data/models/product.dart';
 
@@ -31,6 +32,7 @@ class _ProductDetailsViewState extends State<ProductDetailsView> {
         padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
         children: [
           Card(
+            color: AppColors.photoPanel,
             child: Column(
               children: [
                 SizedBox(
@@ -41,7 +43,11 @@ class _ProductDetailsViewState extends State<ProductDetailsView> {
                     itemBuilder:
                         (_, i) => Padding(
                           padding: const EdgeInsets.all(16),
-                          child: AppImage(images[i], fit: BoxFit.contain),
+                          child: AppImage(
+                            images[i],
+                            fit: BoxFit.contain,
+                            panel: AppColors.photoPanel,
+                          ),
                         ),
                   ),
                 ),
@@ -50,7 +56,7 @@ class _ProductDetailsViewState extends State<ProductDetailsView> {
                     padding: const EdgeInsets.only(bottom: 14),
                     child: Text(
                       '${_page + 1} of ${images.length}',
-                      style: text.bodySmall,
+                      style: text.bodySmall?.copyWith(color: Colors.black54),
                     ),
                   ),
               ],
@@ -64,6 +70,15 @@ class _ProductDetailsViewState extends State<ProductDetailsView> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(product.name, style: text.headlineSmall),
+                  if (product.discountPercent > 0) ...[
+                    const SizedBox(height: 6),
+                    Text(
+                      '${product.discountPercent}% off the MRP',
+                      style: text.titleSmall?.copyWith(
+                        color: theme.primaryColor,
+                      ),
+                    ),
+                  ],
                   if (product.weight.isNotEmpty) ...[
                     const SizedBox(height: 4),
                     Text(product.weight, style: text.bodyMedium),
@@ -72,12 +87,16 @@ class _ProductDetailsViewState extends State<ProductDetailsView> {
                   Row(
                     children: [
                       Expanded(
-                        child: Text(
-                          product.canBuy
-                              ? formatRupees(product.price)
-                              : 'Out of stock',
-                          style: text.headlineMedium,
-                        ),
+                        child:
+                            product.canBuy
+                                ? PriceText(
+                                  product: product,
+                                  style: text.headlineMedium,
+                                )
+                                : Text(
+                                  'Out of stock',
+                                  style: text.headlineMedium,
+                                ),
                       ),
                       if (product.canBuy) QuantityStepper(product: product),
                     ],

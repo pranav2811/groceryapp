@@ -76,54 +76,85 @@ class _PhotoOrderViewState extends State<PhotoOrderView> {
     return Scaffold(
       appBar: AppBar(title: const Text('Order by photo')),
       body: Padding(
-        padding: const EdgeInsets.fromLTRB(20, 8, 20, 40),
+        padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
         child: photo == null ? _buildIntro(context) : _buildPreview(photo),
       ),
     );
   }
 
   Widget _buildIntro(BuildContext context) {
-    final theme = Theme.of(context);
-    return Center(
-      child: SingleChildScrollView(
-        child: Column(
-          children: [
-            const CircleAvatar(
-              radius: 64,
-              backgroundColor: AppColors.accent,
-              child: Icon(
-                Icons.receipt_long_rounded,
-                size: 60,
-                color: AppColors.onAccent,
-              ),
+    final text = Theme.of(context).textTheme;
+    return SingleChildScrollView(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Container(
+            padding: const EdgeInsets.all(24),
+            decoration: BoxDecoration(
+              color: AppColors.accent,
+              borderRadius: BorderRadius.circular(24),
             ),
-            const SizedBox(height: 20),
-            Text(
-              'Send us your shopping list',
-              style: theme.textTheme.headlineSmall,
-              textAlign: TextAlign.center,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Icon(
+                  Icons.receipt_long_rounded,
+                  size: 56,
+                  color: AppColors.onAccent,
+                ),
+                const SizedBox(height: 16),
+                Text(
+                  'Skip the searching.\nJust send your list.',
+                  style: text.headlineMedium?.copyWith(
+                    color: AppColors.onAccent,
+                    height: 1.25,
+                  ),
+                ),
+                const SizedBox(height: 20),
+                FilledButton.icon(
+                  style: FilledButton.styleFrom(
+                    backgroundColor: AppColors.onAccent,
+                    foregroundColor: Colors.white,
+                  ),
+                  onPressed: () => _pick(ImageSource.camera),
+                  icon: const Icon(Icons.photo_camera_rounded),
+                  label: const Text('Take a photo'),
+                ),
+                const SizedBox(height: 4),
+                Center(
+                  child: TextButton(
+                    style: TextButton.styleFrom(
+                      foregroundColor: AppColors.onAccent,
+                    ),
+                    onPressed: () => _pick(ImageSource.gallery),
+                    child: const Text('Choose from gallery'),
+                  ),
+                ),
+              ],
             ),
-            const SizedBox(height: 8),
-            Text(
-              'Take a clear photo of your handwritten list and we will pack '
-              'it for you.',
-              style: theme.textTheme.bodyMedium,
-              textAlign: TextAlign.center,
-            ),
-            const SizedBox(height: 32),
-            FilledButton.icon(
-              onPressed: () => _pick(ImageSource.camera),
-              icon: const Icon(Icons.photo_camera_outlined),
-              label: const Text('Take a photo'),
-            ),
-            const SizedBox(height: 8),
-            TextButton.icon(
-              onPressed: () => _pick(ImageSource.gallery),
-              icon: const Icon(Icons.photo_library_outlined),
-              label: const Text('Choose from gallery'),
-            ),
-          ],
-        ),
+          ),
+          const SizedBox(height: 24),
+          Text('How it works', style: text.titleLarge),
+          const SizedBox(height: 12),
+          const _Step(
+            icon: Icons.edit_note_rounded,
+            title: 'Write your list and snap it',
+            subtitle: 'Any paper will do, as long as we can read it.',
+            tint: 0,
+          ),
+          const _Step(
+            icon: Icons.shopping_basket_rounded,
+            title: 'We pack your order',
+            subtitle: 'The shop finds each item and works out the total.',
+            tint: 3,
+          ),
+          const _Step(
+            icon: Icons.payments_rounded,
+            title: 'Pay on delivery',
+            subtitle: 'Follow it under Your orders until it arrives.',
+            tint: 2,
+          ),
+        ],
       ),
     );
   }
@@ -144,4 +175,51 @@ class _PhotoOrderViewState extends State<PhotoOrderView> {
       ),
     ],
   );
+}
+
+class _Step extends StatelessWidget {
+  const _Step({
+    required this.icon,
+    required this.title,
+    required this.subtitle,
+    required this.tint,
+  });
+
+  final IconData icon;
+  final String title;
+  final String subtitle;
+
+  /// Index of the icon's background colour.
+  final int tint;
+
+  @override
+  Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 14),
+      child: Row(
+        children: [
+          Container(
+            width: 52,
+            height: 52,
+            decoration: BoxDecoration(
+              color: AppColors.tint(tint),
+              borderRadius: BorderRadius.circular(16),
+            ),
+            child: Icon(icon, color: AppColors.onTint),
+          ),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(title, style: text.titleSmall),
+                Text(subtitle, style: text.bodySmall),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
 }

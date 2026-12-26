@@ -7,12 +7,14 @@ Product product(
   String category = 'Fruit',
   double price = 10,
   bool inStock = true,
+  double mrp = 0,
 }) => Product(
   id: id,
   category: category,
   name: id,
   price: price,
   inStock: inStock,
+  mrp: mrp,
 );
 
 void main() {
@@ -25,6 +27,19 @@ void main() {
     expect(cart.count, 3);
     expect(cart.total, 30);
     expect(cart.items, hasLength(2));
+  });
+
+  test('works out discounts and savings', () {
+    final walnuts = product('walnuts', price: 800, mrp: 1200);
+    expect(walnuts.discountPercent, 33);
+    expect(product('odd', price: 100, mrp: 80).discountPercent, 0);
+    final cart =
+        Cart()
+          ..add(walnuts)
+          ..add(walnuts)
+          ..add(product('plain'));
+    expect(cart.savings, 800);
+    expect(Cart.decode(cart.encode()).savings, 800);
   });
 
   test('keeps products with the same id in different categories apart', () {

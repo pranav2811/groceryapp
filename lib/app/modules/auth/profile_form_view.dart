@@ -51,6 +51,7 @@ class _ProfileFormViewState extends State<ProfileFormView> {
       actions: [
         if (widget.isNew)
           TextButton(
+            style: TextButton.styleFrom(foregroundColor: Colors.white),
             onPressed: _session.signOut,
             child: const Text('Sign out'),
           ),

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
+import '../../../config/theme/app_theme.dart';
 import '../../../utils/formatters.dart';
 import '../../components/app_image.dart';
 import '../../components/busy_button.dart';
@@ -123,7 +124,12 @@ class _CartRow extends StatelessWidget {
         children: [
           ClipRRect(
             borderRadius: BorderRadius.circular(12),
-            child: AppImage(product.imageUrl, width: 60, height: 60),
+            child: AppImage(
+              product.imageUrl,
+              width: 64,
+              height: 64,
+              panel: AppColors.photoPanel,
+            ),
           ),
           const SizedBox(width: 12),
           Expanded(
@@ -180,9 +186,19 @@ class _Bill extends StatelessWidget {
             const SizedBox(height: 10),
             line(
               'Items (${cart.count})',
-              formatRupees(cart.total),
+              formatRupees(cart.total + cart.savings),
               text.bodyMedium,
             ),
+            if (cart.savings > 0) ...[
+              const SizedBox(height: 6),
+              line(
+                'Discount',
+                '−${formatRupees(cart.savings)}',
+                text.bodyMedium?.copyWith(
+                  color: Theme.of(context).primaryColor,
+                ),
+              ),
+            ],
             const Divider(height: 24),
             line('To pay', formatRupees(cart.total), text.titleMedium),
           ],

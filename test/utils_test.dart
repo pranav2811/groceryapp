@@ -9,9 +9,9 @@ void main() {
       for (final eol in ['\n', '\r\n']) {
         final csv = CatalogCsv.parse(
           [
-            '\uFEFFProduct Name,Category Name,Selling Price,Image URLs,Weight',
-            '"Milk, toned",Dairy,"₹1,030.50","https://a/1, https://a/2",500 ml',
-            'Bread,Bakery / Fresh,40,,',
+            '\uFEFFProduct Name,Category Name,Selling Price,Image URLs,Weight,MRP',
+            '"Milk, toned",Dairy,"₹1,030.50","https://a/1, https://a/2",500 ml,"₹1,200"',
+            'Bread,Bakery / Fresh,40,,,',
             '',
           ].join(eol),
         );
@@ -23,6 +23,7 @@ void main() {
         expect(milk.data['name'], 'Milk, toned');
         expect(milk.data['nameLower'], 'milk, toned');
         expect(milk.data['price'], 1030.5);
+        expect(milk.data['mrp'], 1200);
         expect(milk.data['imageUrls'], ['https://a/1', 'https://a/2']);
         expect(csv.rows.last.category, 'Bakery - Fresh');
         expect(csv.rows.last.data.containsKey('imageUrls'), isFalse);
@@ -60,7 +61,9 @@ void main() {
   });
 
   test('formatters', () {
-    expect(formatRupees(30), '₹30.00');
+    expect(formatRupees(30), '₹30');
+    expect(formatRupees(30.5), '₹30.50');
+    expect(formatRupees(29.999), '₹30');
     expect(formatDateTime(DateTime(2026, 3, 5, 0, 7)), '5 Mar 2026, 12:07 AM');
     expect(formatDateTime(DateTime(2026, 3, 5, 16, 7)), '5 Mar 2026, 4:07 PM');
     expect(greetingFor(DateTime(2026, 1, 1, 12)), 'Good afternoon');
