@@ -10,7 +10,9 @@ import '../orders/order_tabs.dart';
 import '../profile/profile_view.dart';
 import 'csv_import_view.dart';
 import 'inventory_view.dart';
+import 'list_text_view.dart';
 import 'offers_view.dart';
+import 'order_slip.dart';
 
 /// The shop owner's side of the app.
 class AdminView extends StatefulWidget {
@@ -95,6 +97,18 @@ class _AdminOrdersView extends StatelessWidget {
           order: order,
           showCustomer: true,
           actions: [
+            if (order.kind == OrderKind.photo)
+              FilledButton.icon(
+                style: FilledButton.styleFrom(minimumSize: const Size(0, 40)),
+                onPressed: () => Get.to<void>(() => ListTextView(order: order)),
+                icon: const Icon(Icons.document_scanner_outlined, size: 18),
+                label: Text(order.listText == null ? 'Read list' : 'Edit list'),
+              ),
+            OutlinedButton.icon(
+              onPressed: () => printOrder(order),
+              icon: const Icon(Icons.print_outlined, size: 18),
+              label: const Text('Print'),
+            ),
             if (order.address case final address?
                 when order.status.nextForAdmin.isNotEmpty) ...[
               OutlinedButton.icon(

@@ -65,6 +65,12 @@ class OrderCard extends StatelessWidget {
             ),
             const SizedBox(height: 12),
           ],
+          if (showCustomer)
+            for (final line in order.listLines)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 4),
+                child: Text('•  $line', style: text.bodyMedium),
+              ),
           for (final item in order.items)
             Padding(
               padding: const EdgeInsets.only(bottom: 4),

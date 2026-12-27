@@ -58,6 +58,19 @@ Without a key the map is blank, but addresses can still be typed. On iOS the
 key has to be set in `AppDelegate.swift` first; until then, the map crashes
 there.
 
+### Reading photo orders
+
+Admins can have a photographed list turned into text, correct it, enter the
+total and print it.
+
+1. In the Google Cloud console, open the project that Firebase uses and enable
+   the **Cloud Vision API**. It needs no key.
+2. `firebase deploy --only firestore:rules,functions:readList`
+
+Google reads 1,000 photos a month free of charge. The function counts them in
+`usage/vision` and stops there, so it cannot cost anything on its own. To allow
+more, raise `FREE_PHOTOS_PER_MONTH` in `functions/list_reader.js`.
+
 ### UPI payments (optional)
 
 UPI is hidden until you switch it on.

@@ -1,6 +1,6 @@
 "use strict";
 
-const { initializeApp } = require("firebase-admin/app");
+const { applicationDefault, initializeApp } = require("firebase-admin/app");
 const { FieldValue, getFirestore } = require("firebase-admin/firestore");
 const logger = require("firebase-functions/logger");
 const { defineSecret } = require("firebase-functions/params");
@@ -13,8 +13,14 @@ const {
   parseRequest,
   priceItems,
 } = require("./orders");
+const {
+  FREE_PHOTOS_PER_MONTH,
+  billingMonth,
+  isOwnPhoto,
+  listText,
+} = require("./list_reader");
 
-initializeApp();
+const app = initializeApp();
 // Keep in sync with Constants.functionsRegion in the app.
 setGlobalOptions({ region: "asia-south1", maxInstances: 10 });
 
@@ -79,6 +85,104 @@ exports.placeOrder = onCall(
       });
       return { orderId };
     });
+  }),
+);
+
+/** Counts a photo, or refuses it once the free ones are used up. */
+async function countPhoto() {
+  const db = getFirestore();
+  const ref = db.doc("usage/vision");
+  const month = billingMonth(new Date());
+  await db.runTransaction(async (transaction) => {
+    const usage = await transaction.get(ref);
+    const count = usage.get("month") === month ? usage.get("count") : 0;
+    if (count >= FREE_PHOTOS_PER_MONTH) {
+      throw new OrderError(
+        "failed-precondition",
+        "This month's free photo reads are used up. Type the list instead.",
+      );
+    }
+    transaction.set(ref, { month, count: count + 1 });
+  });
+}
+
+/** Sends a photo to Cloud Vision and returns its text. */
+async function readPhoto(url) {
+  const photo = await fetch(url, {
+    redirect: "error",
+    signal: AbortSignal.timeout(15000),
+  });
+  if (!photo.ok) throw new Error(`Photo download failed: ${photo.status}`);
+  const bytes = Buffer.from(await photo.arrayBuffer());
+  // Vision accepts requests of up to 10 MB, and base64 adds a third.
+  if (bytes.length > 7 * 1024 * 1024) {
+    throw new OrderError(
+      "failed-precondition",
+      "This photo is too large to read. Type the list instead.",
+    );
+  }
+  const { access_token: token } = await applicationDefault().getAccessToken();
+  const response = await fetch(
+    "https://vision.googleapis.com/v1/images:annotate",
+    {
+      method: "POST",
+      headers: {
+        "Authorization": `Bearer ${token}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        requests: [
+          {
+            image: { content: bytes.toString("base64") },
+            features: [{ type: "DOCUMENT_TEXT_DETECTION" }],
+          },
+        ],
+      }),
+      signal: AbortSignal.timeout(30000),
+    },
+  );
+  const body = await response.json();
+  const error = body.error ?? body.responses?.[0]?.error;
+  if (error) {
+    const isOff = error.details?.some((d) => d.reason === "SERVICE_DISABLED");
+    if (isOff) {
+      throw new OrderError(
+        "failed-precondition",
+        "Turn on the Cloud Vision API for this project first.",
+      );
+    }
+    throw new Error(`Vision ${error.code}: ${error.message}`);
+  }
+  return listText(body.responses?.[0]?.fullTextAnnotation);
+}
+
+/**
+ * Reads the handwritten list of a photo order, for admins. The text is saved
+ * with the order, so that each photo is only ever read once.
+ */
+exports.readList = onCall(
+  authenticated(async (uid, data) => {
+    const db = getFirestore();
+    const id = documentId(data.orderId, "Order id");
+    const [user, order] = await db.getAll(
+      db.collection("users").doc(uid),
+      db.collection("photo_orders").doc(id),
+    );
+    if (user.get("role") !== "admin") {
+      throw new OrderError("permission-denied", "Only the shop can do this.");
+    }
+    if (!order.exists) throw new OrderError("not-found", "Order not found.");
+    const saved = order.get("listText");
+    if (typeof saved === "string") return { text: saved };
+
+    const url = order.get("imageUrl");
+    if (!isOwnPhoto(url, app.options.storageBucket, order.get("userId"))) {
+      throw new OrderError("failed-precondition", "This photo cannot be read.");
+    }
+    await countPhoto();
+    const text = await readPhoto(url);
+    await order.ref.update({ listText: text });
+    return { text };
   }),
 );
 

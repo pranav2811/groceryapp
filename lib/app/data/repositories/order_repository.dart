@@ -132,6 +132,16 @@ class OrderRepository {
     });
   }
 
+  /// Has the server read the photographed list and save the text.
+  Future<String> readList(AppOrder order) async {
+    final result = await _call('readList', {'orderId': order.id});
+    return result['text'] as String;
+  }
+
+  /// A null [total] removes the one saved before.
+  Future<void> saveList(AppOrder order, String text, {double? total}) =>
+      _update(order, {'listText': text, 'total': total ?? FieldValue.delete()});
+
   Future<void> cancel(AppOrder order) =>
       _update(order, {'status': OrderStatus.cancelled.value});
 

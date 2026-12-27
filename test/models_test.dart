@@ -184,6 +184,20 @@ void main() {
       expect(items.last.productId, 't');
     });
 
+    test('the text of a photographed list becomes lines', () {
+      AppOrder order(Object? text) =>
+          AppOrder.fromMap(OrderKind.photo, 'p', {'listText': text});
+      expect(order(' 2 kg aloo \n\nआलू\n').listLines, ['2 kg aloo', 'आलू']);
+      expect(order(null).listText, isNull);
+      expect(order('').listText, '');
+      expect(order('').listLines, isEmpty);
+    });
+
+    test('photo orders show the bill the shop entered', () {
+      final order = AppOrder.fromMap(OrderKind.photo, 'p', {'total': 348.5});
+      expect(order.total, 348.5);
+    });
+
     test('photo orders have no total', () {
       final order = AppOrder.fromMap(OrderKind.photo, 'o2', {
         'status': 'out_for_delivery',

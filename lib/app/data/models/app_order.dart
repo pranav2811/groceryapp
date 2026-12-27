@@ -94,6 +94,7 @@ class AppOrder {
     this.address,
     this.createdAt,
     this.imageUrl = '',
+    this.listText,
     this.total,
   });
 
@@ -108,8 +109,17 @@ class AppOrder {
   final DateTime? createdAt;
   final String imageUrl;
 
-  /// Null for photo orders, which the shop prices by hand.
+  /// The text of the photographed list. Null until the shop has read it.
+  final String? listText;
+
+  /// Null for photo orders until the shop has entered the bill.
   final double? total;
+
+  /// One entry per item of [listText].
+  List<String> get listLines => [
+    for (final line in (listText ?? '').split('\n'))
+      if (line.trim().isNotEmpty) line.trim(),
+  ];
 
   factory AppOrder.fromMap(
     OrderKind kind,
@@ -139,6 +149,10 @@ class AppOrder {
       address: address,
       createdAt: createdAt,
       imageUrl: (data['imageUrl'] ?? '').toString(),
+      listText: switch (data['listText']) {
+        final String text => text,
+        _ => null,
+      },
       total:
           data['total'] != null
               ? Product.parsePrice(data['total'])

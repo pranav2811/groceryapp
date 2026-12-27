@@ -69,6 +69,18 @@ service cloud.firestore {
         || isCustomerCancelling(['pending', 'awaiting_payment']);
     }
 
+    // `listText` is what the shop read from the photo, `total` its bill.
+    function isAdminEditingList() {
+      return isAdmin()
+        && changesOnly(['listText', 'total', 'updatedAt'])
+        && request.resource.data.listText is string
+        && request.resource.data.listText.size() <= 5000
+        && (!('total' in request.resource.data)
+          || (request.resource.data.total is number
+            && request.resource.data.total > 0
+            && request.resource.data.total <= 1000000));
+    }
+
     match /photo_orders/{order} {
       allow read: if signedIn()
         && (resource.data.userId == request.auth.uid || isAdmin());
@@ -84,6 +96,7 @@ service cloud.firestore {
         && request.resource.data.address is map
         && request.resource.data.createdAt == request.time;
       allow update: if isAdminUpdatingStatus()
+        || isAdminEditingList()
         || isCustomerCancelling(['pending']);
     }
   }

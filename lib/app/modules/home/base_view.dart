@@ -24,7 +24,6 @@ class _BaseViewState extends State<BaseView> {
 
   @override
   Widget build(BuildContext context) => PopScope(
-    // Back returns to the home tab before it leaves the app.
     canPop: _tab == 0,
     onPopInvokedWithResult: (didPop, _) {
       if (!didPop) _open(0);
