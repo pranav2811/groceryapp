@@ -47,9 +47,36 @@ class AddressCard extends StatelessWidget {
           isDefault ? '${address.type.label} · Default' : address.type.label,
           style: text.titleSmall,
         ),
-        subtitle: Text(
-          '${address.summary}\n${address.name} · ${address.phone}',
-          style: text.bodySmall,
+        subtitle: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              '${address.summary}\n${address.name} · ${address.phone}',
+              style: text.bodySmall,
+            ),
+            const SizedBox(height: 4),
+            Row(
+              children: [
+                Icon(
+                  address.pin == null
+                      ? Icons.location_off_outlined
+                      : Icons.where_to_vote_rounded,
+                  size: 15,
+                  color:
+                      address.pin == null
+                          ? theme.hintColor
+                          : theme.primaryColor,
+                ),
+                const SizedBox(width: 4),
+                Text(
+                  address.pin == null ? 'No map pin yet' : 'Pinned on the map',
+                  style: text.bodySmall?.copyWith(
+                    color: address.pin == null ? null : theme.primaryColor,
+                  ),
+                ),
+              ],
+            ),
+          ],
         ),
         trailing:
             trailing ??

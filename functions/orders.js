@@ -39,6 +39,18 @@ function documentId(value, label) {
   return id;
 }
 
+/** The map pin, if there is one. Bad coordinates are refused, not dropped. */
+function mapPin(address) {
+  const { lat, lng } = address ?? {};
+  if (lat == null && lng == null) return {};
+  const inRange = (value, limit) =>
+    typeof value === "number" && Math.abs(value) <= limit;
+  if (!inRange(lat, 90) || !inRange(lng, 180)) {
+    throw invalid("The map pin is not valid.");
+  }
+  return { lat, lng };
+}
+
 /** Checks the request and keeps only the fields an order may contain. */
 function parseRequest(data) {
   const { items, address, paymentMethod, expectedTotal } = data ?? {};
@@ -79,6 +91,7 @@ function parseRequest(data) {
         required: false,
       }),
       type: text(address?.type, "Address type", { required: false, max: 20 }),
+      ...mapPin(address),
     },
   };
 }

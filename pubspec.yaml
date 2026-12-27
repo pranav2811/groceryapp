@@ -28,11 +28,15 @@ dependencies:
   # State, storage and platform
   csv: ^8.1.0
   file_picker: ^13.6.3
+  geocoding: ^5.0.0
+  geolocator: ^14.0.0
   get: ^4.7.3
+  google_maps_flutter: ^2.15.0
   image_cropper: ^14.1.0
   image_picker: ^1.2.4
   razorpay_flutter: ^1.4.7
   shared_preferences: ^2.5.6
+  url_launcher: ^6.3.0
 
 dev_dependencies:
   flutter_test:

@@ -13,7 +13,10 @@ void _show(String message, {required bool isError}) {
     ..hideCurrentSnackBar()
     ..showSnackBar(
       SnackBar(
-        content: Text(message),
+        content: Text(
+          message,
+          style: isError ? const TextStyle(color: Colors.white) : null,
+        ),
         backgroundColor: isError ? Colors.red.shade700 : null,
       ),
     );

@@ -13,6 +13,7 @@ abstract final class Constants {
   // Images
   static const logo = 'assets/images/app_icon.png';
   static const wordmark = 'assets/images/grocerylogo.png';
+  static const groceries = 'assets/images/groceries.webp';
   static const background = 'assets/images/background.png';
   static const backgroundDark = 'assets/images/background_dark.png';
 

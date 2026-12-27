@@ -40,6 +40,24 @@ In the Firebase console:
 3. **Your admin account**: sign in to the app once, then set `role` to `admin`
    on your document in the `users` collection. The app cannot do this itself.
 
+### Delivery map
+
+Customers can pin their door on Google Maps, and admins get directions to it.
+
+1. In the Google Cloud console, open the project that Firebase uses and enable
+   **Maps SDK for Android**.
+2. Create an API key. Restrict it to **Android apps**, with the package name and
+   the SHA-1 of every key you sign with, and to **Maps SDK for Android** only.
+3. Add it to `android/local.properties`, which is not committed:
+
+   ```properties
+   MAPS_API_KEY=your-key
+   ```
+
+Without a key the map is blank, but addresses can still be typed. On iOS the
+key has to be set in `AppDelegate.swift` first; until then, the map crashes
+there.
+
 ### UPI payments (optional)
 
 UPI is hidden until you switch it on.

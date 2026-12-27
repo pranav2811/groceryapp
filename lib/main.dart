@@ -14,6 +14,7 @@ import 'app/routes/app_pages.dart';
 import 'app/routes/app_routes.dart';
 import 'app/services/cart_service.dart';
 import 'app/services/image_service.dart';
+import 'app/services/location_service.dart';
 import 'app/services/payment_service.dart';
 import 'app/services/session_service.dart';
 import 'app/services/theme_service.dart';
@@ -55,6 +56,7 @@ void _registerServices(SharedPreferences preferences) {
     ..put(OfferRepository(), permanent: true)
     ..put(OrderRepository(), permanent: true)
     ..put(ImageService(), permanent: true)
+    ..put(LocationService(), permanent: true)
     ..put(PaymentService(Get.find()), permanent: true)
     ..put(CartService(), permanent: true)
     ..put(ThemeService(), permanent: true)

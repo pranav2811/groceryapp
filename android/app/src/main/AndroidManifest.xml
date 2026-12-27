@@ -2,6 +2,10 @@
     <!-- Photos come from the system camera and gallery apps, which need no
          permissions here. Declaring CAMERA would break that. -->
     <uses-permission android:name="android.permission.INTERNET"/>
+    <!-- Only used when the customer sets a delivery pin on the map. -->
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION"/>
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION"/>
+    <uses-feature android:name="android.hardware.location.gps" android:required="false"/>
 
     <application
         android:allowBackup="false"
@@ -35,6 +39,10 @@
             android:exported="false"
             android:screenOrientation="portrait"
             android:theme="@style/UCropTheme"/>
+        <!-- Set MAPS_API_KEY in android/local.properties, see README. -->
+        <meta-data
+            android:name="com.google.android.geo.API_KEY"
+            android:value="${MAPS_API_KEY}" />
         <!-- Don't delete the meta-data below.
              This is used by the Flutter tool to generate GeneratedPluginRegistrant.java -->
         <meta-data

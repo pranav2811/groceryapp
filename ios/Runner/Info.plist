@@ -40,6 +40,8 @@
 		<string>paytmmp</string>
 		<string>credpay</string>
 	</array>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>Find your home on the map when you add an address.</string>
 	<key>NSCameraUsageDescription</key>
 	<string>Take a photo of your shopping list to order from it.</string>
 	<key>NSPhotoLibraryUsageDescription</key>

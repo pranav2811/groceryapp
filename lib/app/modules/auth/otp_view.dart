@@ -1,12 +1,13 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:get/get.dart';
 
 import '../../../utils/constants.dart';
 import '../../components/busy_button.dart';
 import 'auth_controller.dart';
+import 'auth_scaffold.dart';
+import 'code_field.dart';
 
 class OtpView extends StatefulWidget {
   const OtpView({super.key});
@@ -54,66 +55,46 @@ class _OtpViewState extends State<OtpView> {
   void _verify() => _controller.verifyCode(_code.text);
 
   @override
-  Widget build(BuildContext context) {
-    final text = Theme.of(context).textTheme;
-    return Scaffold(
-      appBar: AppBar(
-        backgroundColor: Colors.transparent,
-        foregroundColor: Theme.of(context).colorScheme.onSurface,
-        systemOverlayStyle:
-            Theme.of(context).brightness == Brightness.light
-                ? SystemUiOverlayStyle.dark
-                : SystemUiOverlayStyle.light,
-      ),
-      body: SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(24),
-          child: Column(
-            children: [
-              Text('Enter the code', style: text.headlineMedium),
-              const SizedBox(height: 8),
-              Text(
-                'Sent to ${Constants.countryCode} ${_controller.phone.value}',
-                style: text.bodyMedium,
-              ),
-              const SizedBox(height: 32),
-              TextField(
-                controller: _code,
-                autofocus: true,
-                autofillHints: const [AutofillHints.oneTimeCode],
-                keyboardType: TextInputType.number,
-                textAlign: TextAlign.center,
-                style: text.headlineMedium?.copyWith(letterSpacing: 12),
-                inputFormatters: [
-                  FilteringTextInputFormatter.digitsOnly,
-                  LengthLimitingTextInputFormatter(_length),
-                ],
-                onChanged: (value) {
-                  setState(() {});
-                  if (value.length == _length) _verify();
-                },
-              ),
-              const SizedBox(height: 24),
-              Obx(
-                () => BusyButton(
-                  label: 'Verify',
-                  busy: _controller.busy.value,
-                  onPressed: _code.text.length == _length ? _verify : null,
-                ),
-              ),
-              const SizedBox(height: 12),
-              TextButton(
-                onPressed: _secondsLeft > 0 ? null : _resend,
-                child: Text(
-                  _secondsLeft > 0
-                      ? 'Resend code in $_secondsLeft s'
-                      : 'Resend code',
-                ),
-              ),
-            ],
+  Widget build(BuildContext context) => AuthScaffold(
+    title: 'Enter the code',
+    subtitle: 'Sent to ${Constants.countryCode} ${_controller.phone.value}',
+    child: Column(
+      children: [
+        CodeField(
+          controller: _code,
+          length: _length,
+          onChanged: (value) {
+            setState(() {});
+            if (value.length == _length) _verify();
+          },
+        ),
+        const SizedBox(height: 20),
+        Obx(
+          () => BusyButton(
+            label: 'Verify',
+            busy: _controller.busy.value,
+            onPressed: _code.text.length == _length ? _verify : null,
           ),
         ),
-      ),
-    );
-  }
+        const SizedBox(height: 6),
+        Wrap(
+          alignment: WrapAlignment.center,
+          children: [
+            TextButton(
+              onPressed: () => Navigator.pop(context),
+              child: const Text('Change number'),
+            ),
+            TextButton(
+              onPressed: _secondsLeft > 0 ? null : _resend,
+              child: Text(
+                _secondsLeft > 0
+                    ? 'Resend code in $_secondsLeft s'
+                    : 'Resend code',
+              ),
+            ),
+          ],
+        ),
+      ],
+    ),
+  );
 }

@@ -7,6 +7,8 @@ import '../../components/busy_button.dart';
 import '../../components/feedback.dart';
 import '../../data/models/delivery_address.dart';
 import '../../services/session_service.dart';
+import 'map_picker_view.dart';
+import 'pin_preview.dart';
 
 /// Adds an address, or edits the saved one at [index]. Returns true once it
 /// is saved.
@@ -35,7 +37,33 @@ class _AddressFormViewState extends State<AddressFormView> {
   late final _flat = TextEditingController(text: _initial?.flat);
   late final _area = TextEditingController(text: _initial?.area);
   late final _landmark = TextEditingController(text: _initial?.landmark);
+  late var _pin = _initial?.pin;
   var _busy = false;
+
+  /// The last area the map filled in, which a new pin may replace. Text that
+  /// the customer typed is left alone.
+  String _filledArea = '';
+
+  @override
+  void initState() {
+    super.initState();
+    if (_initial == null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => _pickOnMap());
+    }
+  }
+
+  Future<void> _pickOnMap() async {
+    final place = await Get.to<PickedPlace>(() => MapPickerView(initial: _pin));
+    if (place == null || !mounted) return;
+    setState(() {
+      _pin = place.pin;
+      final typed = _area.text.trim();
+      if (place.area.isNotEmpty && (typed.isEmpty || typed == _filledArea)) {
+        _area.text = place.area;
+        _filledArea = place.area;
+      }
+    });
+  }
 
   @override
   void dispose() {
@@ -57,6 +85,7 @@ class _AddressFormViewState extends State<AddressFormView> {
           area: _area.text.trim(),
           landmark: _landmark.text.trim(),
           type: _type,
+          pin: _pin,
         ),
         index: widget.index,
       ),
@@ -80,6 +109,10 @@ class _AddressFormViewState extends State<AddressFormView> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
+              PinPreview(pin: _pin, onTap: _pickOnMap),
+              const SizedBox(height: 20),
+              Text('Save as', style: Theme.of(context).textTheme.titleMedium),
+              const SizedBox(height: 8),
               Wrap(
                 spacing: 8,
                 children: [

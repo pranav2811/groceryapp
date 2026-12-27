@@ -66,6 +66,22 @@ test("rejects malformed requests", () => {
   assert.throws(() => parseRequest(undefined), { code: "invalid-argument" });
 });
 
+test("keeps a valid map pin and refuses a broken one", () => {
+  const { address } = request();
+  const pinned = (pin) =>
+    parseRequest(request({ address: { ...address, ...pin } })).address;
+  assert.equal(pinned({ lat: 28.56, lng: 77.33 }).lat, 28.56);
+  assert.equal("lat" in pinned({}), false);
+  for (const pin of [
+    { lat: 91, lng: 0 },
+    { lat: 28.56 },
+    { lat: "28.56", lng: "77.33" },
+    { lat: NaN, lng: 0 },
+  ]) {
+    assert.throws(() => pinned(pin), { code: "invalid-argument" });
+  }
+});
+
 test("prices items from the catalogue", () => {
   const { lines } = parseRequest(request());
   const { items, total } = priceItems(lines, [{ name: "Milk", price: "₹30" }], 60);

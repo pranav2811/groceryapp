@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
+import '../../../utils/launcher.dart';
 import '../../components/feedback.dart';
 import '../../data/models/app_order.dart';
 import '../../data/repositories/order_repository.dart';
@@ -94,6 +95,24 @@ class _AdminOrdersView extends StatelessWidget {
           order: order,
           showCustomer: true,
           actions: [
+            if (order.address case final address?
+                when order.status.nextForAdmin.isNotEmpty) ...[
+              OutlinedButton.icon(
+                onPressed: () => openDirections(address),
+                icon: Icon(
+                  address.pin == null
+                      ? Icons.directions_outlined
+                      : Icons.where_to_vote_rounded,
+                  size: 18,
+                ),
+                label: const Text('Navigate'),
+              ),
+              OutlinedButton.icon(
+                onPressed: () => callCustomer(address),
+                icon: const Icon(Icons.call_outlined, size: 18),
+                label: const Text('Call'),
+              ),
+            ],
             for (final next in order.status.nextForAdmin)
               if (next == OrderStatus.rejected)
                 OutlinedButton(

@@ -76,6 +76,45 @@ void main() {
       expect(copy?.flat, '12B');
     });
 
+    test('keeps a map pin and ignores a broken one', () {
+      final pinned =
+          DeliveryAddress.tryParse({
+            ...address.toMap(),
+            'lat': 28.5672,
+            'lng': 77,
+          })!;
+      expect(pinned.pin, const MapPin(28.5672, 77));
+      expect(DeliveryAddress.tryParse(pinned.toMap())!.pin, pinned.pin);
+      expect(address.toMap().containsKey('lat'), isFalse);
+      final broken = {...address.toMap(), 'lat': 128.0, 'lng': 77.0};
+      expect(DeliveryAddress.tryParse(broken)!.pin, isNull);
+    });
+
+    test('directions go to the pin, or to the text without one', () {
+      expect(
+        directionsUri(address).queryParameters['destination'],
+        '12B, Sector 62',
+      );
+      final pinned =
+          DeliveryAddress.tryParse({
+            ...address.toMap(),
+            'lat': 28.5,
+            'lng': 77.25,
+          })!;
+      expect(directionsUri(pinned).queryParameters, {
+        'api': '1',
+        'destination': '28.5,77.25',
+      });
+    });
+
+    test('area names skip blanks, repeats and plus codes', () {
+      expect(
+        joinArea(['HXJG+3V', null, 'Sector 37', 'Noida', 'Noida', '201303']),
+        'Sector 37, Noida, 201303',
+      );
+      expect(joinArea(['Unnamed Road', '']), '');
+    });
+
     test('does not say near twice', () {
       final copy =
           DeliveryAddress.tryParse({

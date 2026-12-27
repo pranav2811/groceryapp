@@ -85,6 +85,8 @@ class AuthController extends GetxController {
       'invalid-verification-code' => 'That code is not right. Try again.',
       'session-expired' => 'That code has expired. Request a new one.',
       'invalid-phone-number' => 'That phone number is not valid.',
+      // The SMS region policy in the Firebase console blocks the number.
+      'operation-not-allowed' => 'We cannot text this number yet.',
       'too-many-requests' => 'Too many attempts. Please try again later.',
       'network-request-failed' => 'No internet connection.',
       _ => 'Something went wrong. Please try again.',

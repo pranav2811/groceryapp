@@ -5,6 +5,7 @@ import '../../../utils/validators.dart';
 import '../../components/busy_button.dart';
 import '../../components/feedback.dart';
 import '../../services/session_service.dart';
+import 'auth_scaffold.dart';
 
 /// Name and email, asked once after the first sign-in and editable later from
 /// the profile tab.
@@ -45,51 +46,55 @@ class _ProfileFormViewState extends State<ProfileFormView> {
   }
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(
-      title: Text(widget.isNew ? 'One last thing' : 'Edit profile'),
-      actions: [
-        if (widget.isNew)
-          TextButton(
-            style: TextButton.styleFrom(foregroundColor: Colors.white),
-            onPressed: _session.signOut,
-            child: const Text('Sign out'),
-          ),
-      ],
-    ),
-    body: SafeArea(
-      child: SingleChildScrollView(
-        padding: const EdgeInsets.all(24),
-        child: Form(
-          key: _form,
-          child: Column(
-            children: [
-              TextFormField(
-                controller: _name,
-                autofillHints: const [AutofillHints.name],
-                textCapitalization: TextCapitalization.words,
-                textInputAction: TextInputAction.next,
-                decoration: const InputDecoration(labelText: 'Full name'),
-                validator: (v) => Validators.required(v, 'Name'),
+  Widget build(BuildContext context) =>
+      widget.isNew
+          ? AuthScaffold(
+            title: 'One last thing',
+            subtitle: 'Tell us who the groceries are for',
+            action: TextButton(
+              style: TextButton.styleFrom(foregroundColor: Colors.white),
+              onPressed: _session.signOut,
+              child: const Text('Sign out'),
+            ),
+            child: _buildForm(),
+          )
+          : Scaffold(
+            appBar: AppBar(title: const Text('Edit profile')),
+            body: SafeArea(
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.all(24),
+                child: _buildForm(),
               ),
-              const SizedBox(height: 16),
-              TextFormField(
-                controller: _email,
-                autofillHints: const [AutofillHints.email],
-                keyboardType: TextInputType.emailAddress,
-                decoration: const InputDecoration(labelText: 'Email'),
-                validator: Validators.email,
-              ),
-              const SizedBox(height: 24),
-              BusyButton(
-                label: widget.isNew ? 'Start shopping' : 'Save',
-                busy: _busy,
-                onPressed: _save,
-              ),
-            ],
-          ),
+            ),
+          );
+
+  Widget _buildForm() => Form(
+    key: _form,
+    child: Column(
+      children: [
+        TextFormField(
+          controller: _name,
+          autofillHints: const [AutofillHints.name],
+          textCapitalization: TextCapitalization.words,
+          textInputAction: TextInputAction.next,
+          decoration: const InputDecoration(labelText: 'Full name'),
+          validator: (v) => Validators.required(v, 'Name'),
         ),
-      ),
+        const SizedBox(height: 16),
+        TextFormField(
+          controller: _email,
+          autofillHints: const [AutofillHints.email],
+          keyboardType: TextInputType.emailAddress,
+          decoration: const InputDecoration(labelText: 'Email'),
+          validator: Validators.email,
+        ),
+        const SizedBox(height: 24),
+        BusyButton(
+          label: widget.isNew ? 'Start shopping' : 'Save',
+          busy: _busy,
+          onPressed: _save,
+        ),
+      ],
     ),
   );
 }

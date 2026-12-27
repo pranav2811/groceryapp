@@ -70,7 +70,7 @@ abstract final class AppColors {
   static const accent = Color(0xFFFFC24B);
   static const onAccent = Color(0xFF3B2A00);
 
-  static const logoPanel = Color(0xFFE3F4E6);
+  static const pin = Color(0xFFE5383B);
 
   /// Behind product photos. Light in both themes, because the photos have
   /// white backgrounds that blend into it.
