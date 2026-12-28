@@ -95,8 +95,13 @@ class OrderRepository {
     });
   }
 
-  Future<PaymentRequest> createPayment(String orderId) async {
-    final result = await _call('createPayment', {'orderId': orderId});
+  /// Null when the order turns out to be paid already.
+  Future<PaymentRequest?> createPayment(OrderKind kind, String orderId) async {
+    final result = await _call('createPayment', {
+      'kind': kind.name,
+      'orderId': orderId,
+    });
+    if (result['paid'] == true) return null;
     return PaymentRequest(
       keyId: result['keyId'] as String,
       razorpayOrderId: result['razorpayOrderId'] as String,
@@ -105,11 +110,11 @@ class OrderRepository {
   }
 
   Future<void> confirmPayment({
-    required String orderId,
+    required String razorpayOrderId,
     required String paymentId,
     required String signature,
   }) => _call('confirmPayment', {
-    'orderId': orderId,
+    'razorpayOrderId': razorpayOrderId,
     'paymentId': paymentId,
     'signature': signature,
   });
@@ -138,9 +143,13 @@ class OrderRepository {
     return result['text'] as String;
   }
 
-  /// A null [total] removes the one saved before.
+  /// A null [total] removes the one saved before. The total of a paid order
+  /// stays as it is.
   Future<void> saveList(AppOrder order, String text, {double? total}) =>
-      _update(order, {'listText': text, 'total': total ?? FieldValue.delete()});
+      _update(order, {
+        'listText': text,
+        if (!order.isPaid) 'total': total ?? FieldValue.delete(),
+      });
 
   Future<void> cancel(AppOrder order) =>
       _update(order, {'status': OrderStatus.cancelled.value});

@@ -189,10 +189,7 @@ class _Slip {
           size: _fontSize * 1.2,
           isBold: true,
         ),
-      _row(
-        '${order.paymentMethod.label} · '
-        '${order.isPaid ? 'Paid' : 'Not paid yet'}',
-      ),
+      _row(order.paymentSummary),
       if (photo != null) ...[
         _gap(_fontSize),
         // Without text the photo is the list, so it gets more room.

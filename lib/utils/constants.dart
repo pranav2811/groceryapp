@@ -6,9 +6,12 @@ abstract final class Constants {
   /// `functions/index.js`.
   static const functionsRegion = 'asia-south1';
 
-  /// UPI is offered only when the Razorpay functions are deployed. Enable with
-  /// `--dart-define=ENABLE_UPI=true`.
-  static const upiEnabled = bool.fromEnvironment('ENABLE_UPI');
+  /// Needs the Razorpay functions. Build with
+  /// `--dart-define=ONLINE_PAYMENTS=false` to offer cash only.
+  static const onlinePayments = bool.fromEnvironment(
+    'ONLINE_PAYMENTS',
+    defaultValue: true,
+  );
 
   // Images
   static const logo = 'assets/images/app_icon.png';

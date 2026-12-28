@@ -78,7 +78,10 @@ service cloud.firestore {
         && (!('total' in request.resource.data)
           || (request.resource.data.total is number
             && request.resource.data.total > 0
-            && request.resource.data.total <= 1000000));
+            && request.resource.data.total <= 1000000))
+        // The bill is final once it is paid.
+        && (resource.data.get('paymentStatus', 'pending') != 'paid'
+          || changesOnly(['listText', 'updatedAt']));
     }
 
     match /photo_orders/{order} {

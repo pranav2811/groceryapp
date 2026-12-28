@@ -89,11 +89,7 @@ class OrderCard extends StatelessWidget {
               ),
             ),
           const SizedBox(height: 8),
-          Text(
-            '${order.paymentMethod.label} · '
-            '${order.isPaid ? 'Paid' : 'Not paid yet'}',
-            style: text.bodyMedium,
-          ),
+          Text(order.paymentSummary, style: text.bodyMedium),
           if (address != null) ...[
             const SizedBox(height: 8),
             Text(address.summary, style: text.bodyMedium),

@@ -1,3 +1,4 @@
+import '../../../utils/formatters.dart';
 import 'delivery_address.dart';
 import 'product.dart';
 
@@ -11,7 +12,9 @@ enum OrderKind {
 
 enum PaymentMethod {
   cod('Cash on delivery'),
-  upi('UPI');
+
+  /// UPI, cards and whatever else the Razorpay checkout offers.
+  upi('Online payment');
 
   const PaymentMethod(this.label);
   final String label;
@@ -96,6 +99,7 @@ class AppOrder {
     this.imageUrl = '',
     this.listText,
     this.total,
+    this.paidAmount,
   });
 
   final String id;
@@ -114,6 +118,23 @@ class AppOrder {
 
   /// Null for photo orders until the shop has entered the bill.
   final double? total;
+
+  /// What was paid online. Null for cash.
+  final double? paidAmount;
+
+  /// Any open order with a total, whichever way of paying was chosen first.
+  bool get canPayOnline =>
+      !isPaid && status.nextForAdmin.isNotEmpty && (total ?? 0) >= 1;
+
+  String get paymentSummary {
+    final label = paymentMethod.label;
+    if (!isPaid) return '$label · Not paid yet';
+    final (total, paid) = (this.total, paidAmount);
+    if (total == null || paid == null || (total - paid).abs() < 0.01) {
+      return '$label · Paid';
+    }
+    return '$label · Paid ${formatRupees(paid)} of ${formatRupees(total)}';
+  }
 
   /// One entry per item of [listText].
   List<String> get listLines => [
@@ -159,6 +180,10 @@ class AppOrder {
               : kind == OrderKind.cart
               ? items.fold<double>(0, (sum, item) => sum + item.total)
               : null,
+      paidAmount: switch (data['paidAmount']) {
+        final num paid => paid.toDouble(),
+        _ => null,
+      },
     );
   }
 }

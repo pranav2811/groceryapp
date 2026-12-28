@@ -1,12 +1,19 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:razorpay_flutter/razorpay_flutter.dart';
 
 import '../../utils/constants.dart';
+import '../data/models/app_order.dart';
 import '../data/models/app_user.dart';
 import '../data/repositories/order_repository.dart';
 
+/// The customer backed out, or the payment failed. No money was taken.
 class PaymentCancelled implements Exception {}
+
+/// The customer paid, but the server could not be told. Razorpay tells it too,
+/// so the order is marked as paid a little later.
+class PaymentUnconfirmed implements Exception {}
 
 class PaymentService {
   PaymentService(this._orders);
@@ -14,16 +21,22 @@ class PaymentService {
   final OrderRepository _orders;
 
   /// Collects the payment for an order and has the server verify it. Throws
-  /// [PaymentCancelled] when the customer backs out or the payment fails; the
-  /// order then stays open and can be paid later.
-  Future<void> pay(String orderId, AppUser user) async {
-    final request = await _orders.createPayment(orderId);
+  /// [PaymentCancelled] or [PaymentUnconfirmed]. The order stays open until it
+  /// is paid, so this can be repeated.
+  Future<void> pay(OrderKind kind, String orderId, AppUser user) async {
+    final request = await _orders.createPayment(kind, orderId);
+    if (request == null) return;
     final payment = await _openCheckout(request, user);
-    await _orders.confirmPayment(
-      orderId: orderId,
-      paymentId: payment.paymentId!,
-      signature: payment.signature!,
-    );
+    try {
+      await _orders.confirmPayment(
+        razorpayOrderId: request.razorpayOrderId,
+        paymentId: payment.paymentId!,
+        signature: payment.signature!,
+      );
+    } catch (e) {
+      debugPrint('Could not confirm the payment: $e');
+      throw PaymentUnconfirmed();
+    }
   }
 
   Future<PaymentSuccessResponse> _openCheckout(

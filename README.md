@@ -7,7 +7,7 @@ banners from the same app.
 ## Features
 
 **Customers**: phone sign-in, categories, search, a cart that survives
-restarts, cash on delivery or UPI, orders by photo, order tracking and
+restarts, cash on delivery or online payment, orders by photo, order tracking and
 cancellation, dark mode.
 
 **Admins**: order status updates, product and category editing, CSV import,
@@ -29,7 +29,7 @@ flutter run
 ```
 
 Orders cannot be placed until `placeOrder` is deployed. If the CLI asks for the
-Razorpay secrets and you do not use UPI, any placeholder will do.
+Razorpay secrets and you do not take online payments, any placeholder will do.
 
 In the Firebase console:
 
@@ -71,21 +71,27 @@ Google reads 1,000 photos a month free of charge. The function counts them in
 `usage/vision` and stops there, so it cannot cost anything on its own. To allow
 more, raise `FREE_PHOTOS_PER_MONTH` in `functions/list_reader.js`.
 
-### UPI payments (optional)
+### Online payments
 
-UPI is hidden until you switch it on.
+Customers can pay any open order through Razorpay: at checkout, or later from
+their orders. Photo orders can be paid once the shop has entered the total.
 
-```sh
-firebase functions:secrets:set RAZORPAY_KEY_ID
-firebase functions:secrets:set RAZORPAY_KEY_SECRET
-firebase functions:secrets:set RAZORPAY_WEBHOOK_SECRET
-firebase deploy --only functions
-flutter run --dart-define=ENABLE_UPI=true
-```
+1. Store the keys. Paste each one only when the CLI asks for it, never in a
+   file. Make up a long random webhook secret.
 
-In the Razorpay dashboard, add a webhook for `payment.captured` that points to
-the deployed `razorpayWebhook` URL and uses the same webhook secret. Try it with
-test keys first. Refunds are made in the dashboard.
+   ```sh
+   firebase functions:secrets:set RAZORPAY_KEY_ID
+   firebase functions:secrets:set RAZORPAY_KEY_SECRET
+   firebase functions:secrets:set RAZORPAY_WEBHOOK_SECRET
+   firebase deploy --only firestore:rules,functions
+   ```
+
+2. In the Razorpay dashboard, add a webhook for `payment.captured` with the URL
+   of the deployed `paymentWebhook` and the same webhook secret.
+
+Start with test keys. To go live, set the live keys, deploy again and add the
+webhook in live mode too. Refunds are made in the dashboard. Build with
+`--dart-define=ONLINE_PAYMENTS=false` to offer cash on delivery only.
 
 ### CSV import
 
@@ -108,7 +114,7 @@ the first is treated as a disclaimer and not shown.
    keyPassword=...
    ```
 
-3. `flutter build appbundle --release`, with the UPI flag if you use it.
+3. `flutter build appbundle --release`
 
 ## Code layout
 

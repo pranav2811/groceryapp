@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
 import '../../../utils/constants.dart';
+import '../../../utils/formatters.dart';
 import '../../components/feedback.dart';
 import '../../data/models/app_order.dart';
 import '../../data/repositories/catalog_repository.dart';
@@ -35,10 +36,12 @@ class _MyOrdersViewState extends State<MyOrdersView> {
 
   Future<void> _pay(AppOrder order) => _run(() async {
     try {
-      await Get.find<PaymentService>().pay(order.id, _user);
+      await Get.find<PaymentService>().pay(order.kind, order.id, _user);
       showMessage('Payment received');
     } on PaymentCancelled {
       showMessage('Payment not completed');
+    } on PaymentUnconfirmed {
+      showMessage('Payment received. Your order will update in a minute.');
     }
   }, 'Could not take the payment. Please try again.');
 
@@ -96,12 +99,11 @@ class _MyOrdersViewState extends State<MyOrdersView> {
           key: ValueKey(order.id),
           order: order,
           actions: [
-            if (order.status == OrderStatus.awaitingPayment &&
-                Constants.upiEnabled)
-              FilledButton.tonal(
+            if (Constants.onlinePayments && order.canPayOnline)
+              FilledButton(
                 style: FilledButton.styleFrom(minimumSize: const Size(0, 40)),
                 onPressed: _busy ? null : () => _pay(order),
-                child: const Text('Pay now'),
+                child: Text('Pay ${formatRupees(order.total!)} online'),
               ),
             if (_canReorder(order))
               FilledButton.tonalIcon(

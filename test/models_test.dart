@@ -198,6 +198,40 @@ void main() {
       expect(order.total, 348.5);
     });
 
+    test('open orders with a total can be paid online', () {
+      AppOrder order(Map<String, Object?> data) =>
+          AppOrder.fromMap(OrderKind.photo, 'p', data);
+      expect(order({'total': 348}).canPayOnline, isTrue);
+      expect(order({}).canPayOnline, isFalse);
+      expect(order({'total': 0.5}).canPayOnline, isFalse);
+      expect(
+        order({'total': 348, 'paymentStatus': 'paid'}).canPayOnline,
+        isFalse,
+      );
+      expect(
+        order({'total': 348, 'status': 'cancelled'}).canPayOnline,
+        isFalse,
+      );
+    });
+
+    test('says so when the total changed after payment', () {
+      String summary(Map<String, Object?> data) =>
+          AppOrder.fromMap(OrderKind.photo, 'p', {
+            'total': 348,
+            'paymentMethod': 'upi',
+            ...data,
+          }).paymentSummary;
+      expect(summary({}), 'Online payment · Not paid yet');
+      expect(
+        summary({'paymentStatus': 'paid', 'paidAmount': 348}),
+        'Online payment · Paid',
+      );
+      expect(
+        summary({'paymentStatus': 'paid', 'paidAmount': 300}),
+        'Online payment · Paid ₹300 of ₹348',
+      );
+    });
+
     test('photo orders have no total', () {
       final order = AppOrder.fromMap(OrderKind.photo, 'o2', {
         'status': 'out_for_delivery',

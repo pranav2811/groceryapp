@@ -6,6 +6,7 @@ import 'package:get/get.dart';
 import 'package:image_picker/image_picker.dart';
 
 import '../../../config/theme/app_theme.dart';
+import '../../../utils/constants.dart';
 import '../../components/busy_button.dart';
 import '../../components/feedback.dart';
 import '../../data/repositories/order_repository.dart';
@@ -150,7 +151,10 @@ class _PhotoOrderViewState extends State<PhotoOrderView> {
           ),
           const _Step(
             icon: Icons.payments_rounded,
-            title: 'Pay on delivery',
+            title:
+                Constants.onlinePayments
+                    ? 'Pay online or on delivery'
+                    : 'Pay on delivery',
             subtitle: 'Follow it under Your orders until it arrives.',
             tint: 2,
           ),

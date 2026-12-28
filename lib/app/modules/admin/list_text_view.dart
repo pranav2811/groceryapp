@@ -143,7 +143,7 @@ class _ListTextViewState extends State<ListTextView> {
               ],
               TextField(
                 controller: _total,
-                enabled: !_reading,
+                enabled: !_reading && !widget.order.isPaid,
                 keyboardType: const TextInputType.numberWithOptions(
                   decimal: true,
                 ),
@@ -154,10 +154,13 @@ class _ListTextViewState extends State<ListTextView> {
                     (before, now) => _amount.hasMatch(now.text) ? now : before,
                   ),
                 ],
-                decoration: const InputDecoration(
+                decoration: InputDecoration(
                   labelText: 'Total bill',
                   prefixText: '₹ ',
-                  helperText: 'The customer sees this. Leave empty if unknown.',
+                  helperText:
+                      widget.order.isPaid
+                          ? 'Already paid, so this cannot change.'
+                          : 'The customer sees and pays this.',
                 ),
               ),
               const SizedBox(height: 12),

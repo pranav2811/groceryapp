@@ -75,9 +75,12 @@ class CartController extends GetxController {
     if (details.method == PaymentMethod.upi) {
       try {
         await Get.find<PaymentService>().pay(
+          OrderKind.cart,
           _orderId,
           Get.find<SessionService>().user.value!,
         );
+      } on PaymentUnconfirmed {
+        message = 'Payment received. Your order will update in a minute.';
       } catch (e) {
         debugPrint('Payment not completed: $e');
         message = 'Payment not completed. You can pay from your orders.';

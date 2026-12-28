@@ -17,7 +17,7 @@ class CheckoutDetails {
 }
 
 /// Asks where to deliver and how to pay. [total] is null for photo orders,
-/// which are priced later and always paid on delivery. Returns null when the
+/// which are priced later and can be paid online once they are. Returns null when the
 /// customer closes the sheet.
 Future<CheckoutDetails?> showCheckoutSheet({double? total}) =>
     showModalBottomSheet<CheckoutDetails>(
@@ -78,7 +78,7 @@ class _CheckoutSheetState extends State<_CheckoutSheet> {
           const SizedBox(height: 20),
           Text('Payment', style: text.titleLarge),
           const SizedBox(height: 12),
-          if (total != null && Constants.upiEnabled)
+          if (total != null && Constants.onlinePayments)
             SegmentedButton<PaymentMethod>(
               segments: [
                 for (final method in PaymentMethod.values)
@@ -99,7 +99,10 @@ class _CheckoutSheetState extends State<_CheckoutSheet> {
           if (total == null) ...[
             const SizedBox(height: 4),
             Text(
-              'The shop will work out the total from your list.',
+              Constants.onlinePayments
+                  ? 'The shop works out the total. You can then also pay '
+                      'online from your orders.'
+                  : 'The shop will work out the total from your list.',
               style: text.bodySmall,
             ),
           ],

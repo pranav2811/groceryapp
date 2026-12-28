@@ -19,6 +19,13 @@ const {
   isOwnPhoto,
   listText,
 } = require("./list_reader");
+const {
+  amountDue,
+  collectionFor,
+  findPayment,
+  razorpay,
+  receiptFor,
+} = require("./payments");
 
 const app = initializeApp();
 // Keep in sync with Constants.functionsRegion in the app.
@@ -186,63 +193,39 @@ exports.readList = onCall(
   }),
 );
 
-/** Returns the caller's order if it is still waiting to be paid. */
-async function unpaidOrder(uid, data) {
+/** One of the caller's own orders, of either kind. */
+async function ownOrder(uid, data) {
   const id = documentId(data.orderId, "Order id");
-  const snapshot = await getFirestore().collection("orders").doc(id).get();
-  if (!snapshot.exists || snapshot.get("userId") !== uid) {
+  const collection = collectionFor(data.kind);
+  const order = await getFirestore().collection(collection).doc(id).get();
+  if (!order.exists || order.get("userId") !== uid) {
     throw new OrderError("not-found", "Order not found.");
   }
-  if (snapshot.get("status") !== "awaiting_payment") {
-    throw new OrderError(
-      "failed-precondition",
-      "This order is not waiting for a payment.",
-    );
-  }
-  return snapshot;
+  return order;
 }
 
-/** Opens a Razorpay order, or returns the one from an earlier attempt. */
-exports.createPayment = onCall(
-  { secrets: [keyId, keySecret] },
-  authenticated(async (uid, data) => {
-    const order = await unpaidOrder(uid, data);
-    const amount = Math.round(order.get("total") * 100);
-    let razorpayOrderId = order.get("razorpayOrderId");
-    if (!razorpayOrderId) {
-      const credentials = `${keyId.value()}:${keySecret.value()}`;
-      const response = await fetch("https://api.razorpay.com/v1/orders", {
-        method: "POST",
-        headers: {
-          "Authorization": `Basic ${Buffer.from(credentials).toString("base64")}`,
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          amount,
-          currency: "INR",
-          receipt: order.id.slice(0, 40),
-          payment_capture: 1,
-        }),
-        signal: AbortSignal.timeout(15000),
-      });
-      if (!response.ok) {
-        throw new Error(`Razorpay ${response.status}: ${await response.text()}`);
-      }
-      razorpayOrderId = (await response.json()).id;
-      await order.ref.update({ razorpayOrderId });
-    }
-    return { keyId: keyId.value(), razorpayOrderId, amount };
-  }),
-);
+/** Which order a Razorpay order pays for. An order can have several. */
+const paymentRef = (razorpayOrderId) =>
+  getFirestore()
+    .collection("payments")
+    .doc(documentId(razorpayOrderId, "Payment"));
 
 /** Records a verified payment. Safe to call more than once. */
-async function markPaid(orderRef, paymentId) {
+async function markPaid(orderRef, { id, amount }) {
   await getFirestore().runTransaction(async (transaction) => {
     const order = await transaction.get(orderRef);
-    if (order.get("paymentStatus") === "paid") return;
+    if (!order.exists || order.get("paymentStatus") === "paid") {
+      if (order.get("razorpayPaymentId") !== id) {
+        logger.error("Payment needs a refund", { id, order: orderRef.path });
+      }
+      return;
+    }
     transaction.update(orderRef, {
+      paymentMethod: "upi",
       paymentStatus: "paid",
-      razorpayPaymentId: paymentId,
+      // The shop may have changed the total while the customer was paying.
+      paidAmount: amount / 100,
+      razorpayPaymentId: id,
       updatedAt: FieldValue.serverTimestamp(),
       // Leave a cancelled order cancelled; the shop sees it needs a refund.
       ...(order.get("status") === "awaiting_payment" && { status: "pending" }),
@@ -250,46 +233,91 @@ async function markPaid(orderRef, paymentId) {
   });
 }
 
+/**
+ * Prepares the checkout for an unpaid order. Returns `{ paid: true }` instead
+ * when an earlier payment turns out to have gone through.
+ */
+exports.createPayment = onCall(
+  { secrets: [keyId, keySecret] },
+  authenticated(async (uid, data) => {
+    const order = await ownOrder(uid, data);
+    if (order.get("paymentStatus") === "paid") return { paid: true };
+
+    const publicKey = keyId.value().trim();
+    const client = razorpay(publicKey, keySecret.value().trim());
+    let razorpayOrderId = order.get("razorpayOrderId");
+    if (razorpayOrderId) {
+      const payments = await client.paymentsOf(razorpayOrderId);
+      const payment = findPayment(payments ?? []);
+      if (payment) {
+        await markPaid(order.ref, payment);
+        return { paid: true };
+      }
+      if (!payments) razorpayOrderId = null;
+    }
+
+    const amount = amountDue(order.data());
+    if (!razorpayOrderId || order.get("razorpayAmount") !== amount) {
+      razorpayOrderId = await client.createOrder(
+        amount,
+        receiptFor(order.id, Date.now()),
+      );
+      const batch = getFirestore().batch();
+      batch.create(paymentRef(razorpayOrderId), {
+        order: order.ref,
+        userId: uid,
+        amount,
+        createdAt: FieldValue.serverTimestamp(),
+      });
+      batch.update(order.ref, { razorpayOrderId, razorpayAmount: amount });
+      await batch.commit();
+    }
+    return { keyId: publicKey, razorpayOrderId, amount };
+  }),
+);
+
 /** Called by the app right after checkout. */
 exports.confirmPayment = onCall(
   { secrets: [keySecret] },
   authenticated(async (uid, data) => {
-    const id = documentId(data.orderId, "Order id");
-    const order = await getFirestore().collection("orders").doc(id).get();
-    const razorpayOrderId = order.get("razorpayOrderId");
-    if (!order.exists || order.get("userId") !== uid || !razorpayOrderId) {
-      throw new OrderError("not-found", "Order not found.");
+    const payment = await paymentRef(data.razorpayOrderId).get();
+    if (!payment.exists || payment.get("userId") !== uid) {
+      throw new OrderError("not-found", "Payment not found.");
     }
-    const payload = `${razorpayOrderId}|${data.paymentId}`;
-    if (!isSignatureValid(payload, data.signature, keySecret.value())) {
+    const payload = `${payment.id}|${data.paymentId}`;
+    if (!isSignatureValid(payload, data.signature, keySecret.value().trim())) {
       throw new OrderError(
         "invalid-argument",
         "The payment could not be verified.",
       );
     }
-    await markPaid(order.ref, String(data.paymentId));
+    await markPaid(payment.get("order"), {
+      id: String(data.paymentId),
+      amount: payment.get("amount"),
+    });
     return { paid: true };
   }),
 );
 
-/** Called by Razorpay, for payments the app never got to confirm. */
-exports.razorpayWebhook = onRequest(
+/**
+ * Called by Razorpay, for payments the app never got to confirm. Razorpay
+ * does not accept webhook addresses with its own name in the domain.
+ */
+exports.paymentWebhook = onRequest(
   { secrets: [webhookSecret] },
   async (request, response) => {
     const signature = request.get("x-razorpay-signature");
-    if (!isSignatureValid(request.rawBody, signature, webhookSecret.value())) {
+    const secret = webhookSecret.value().trim();
+    if (!isSignatureValid(request.rawBody, signature, secret)) {
       response.status(400).send("Bad signature");
       return;
     }
     const payment = request.body?.payload?.payment?.entity;
     if (request.body?.event === "payment.captured" && payment?.order_id) {
-      const matches = await getFirestore()
-        .collection("orders")
-        .where("razorpayOrderId", "==", payment.order_id)
-        .limit(1)
-        .get();
-      if (matches.empty) logger.warn("No order for payment", payment.id);
-      else await markPaid(matches.docs[0].ref, payment.id);
+      const known = await paymentRef(payment.order_id).get();
+      // The same Razorpay account may also take payments for other apps.
+      if (known.exists) await markPaid(known.get("order"), payment);
+      else logger.info("Not a payment of this app", payment.id);
     }
     response.send("ok");
   },
