@@ -12,6 +12,7 @@ const {
   checkTotal,
   documentId,
   isSignatureValid,
+  parseAddress,
   parseRequest,
   priceItems,
 } = require("./orders");
@@ -21,6 +22,7 @@ const {
   isOwnPhoto,
   listText,
 } = require("./list_reader");
+const { countUse } = require("./limits");
 const {
   amountDue,
   collectionFor,
@@ -32,6 +34,12 @@ const {
 const app = initializeApp();
 // Keep in sync with Constants.functionsRegion in the app.
 setGlobalOptions({ region: "asia-south1", maxInstances: 10 });
+
+/**
+ * Refuses calls that do not come from the real app. Off until App Check is set
+ * up, see README. Set in `functions/.env` and read when deploying.
+ */
+const callable = { enforceAppCheck: process.env.ENFORCE_APP_CHECK === "true" };
 
 const keyId = defineSecret("RAZORPAY_KEY_ID");
 const keySecret = defineSecret("RAZORPAY_KEY_SECRET");
@@ -51,12 +59,51 @@ const authenticated = (handler) => async (request) => {
   }
 };
 
+const limitsRef = (uid) => getFirestore().collection("limits").doc(uid);
+
 /**
- * Creates a cart order with prices, stock, GST and the delivery fee read from
- * the database, never from the client. The client picks the order id, so a retry after a lost
- * response returns the first order rather than placing a second one.
+ * Creates an order once. The client picks the order id, so a retry after a
+ * lost response finds the first order and does not place a second one.
+ *
+ * `build` gets the customer's profile and a snapshot for each of `refs`, and
+ * returns the fields of the order.
+ */
+function createOrder(uid, orderRef, refs, build) {
+  const db = getFirestore();
+  return db.runTransaction(async (transaction) => {
+    const [existing, usage, user, ...rest] = await transaction.getAll(
+      orderRef,
+      limitsRef(uid),
+      db.collection("users").doc(uid),
+      ...refs,
+    );
+    if (existing.exists) {
+      if (existing.get("userId") !== uid) {
+        throw new OrderError("invalid-argument", "Order id is not valid.");
+      }
+      return { orderId: orderRef.id };
+    }
+    if (!user.exists) {
+      throw new OrderError("failed-precondition", "Complete your profile first.");
+    }
+    const order = build(user, rest);
+    transaction.set(limitsRef(uid), countUse(usage.data(), "orders", new Date()));
+    transaction.create(orderRef, {
+      ...order,
+      userId: uid,
+      paymentStatus: "pending",
+      createdAt: FieldValue.serverTimestamp(),
+    });
+    return { orderId: orderRef.id };
+  });
+}
+
+/**
+ * Places a cart order. Prices, stock, GST and the delivery fee are read from
+ * the database and never taken from the client.
  */
 exports.placeOrder = onCall(
+  callable,
   authenticated(async (uid, data) => {
     const { orderId, lines, address, paymentMethod, expectedTotal } =
       parseRequest(data);
@@ -68,19 +115,12 @@ exports.placeOrder = onCall(
 
     const names = [...new Set(lines.map((line) => line.category))];
 
-    return db.runTransaction(async (transaction) => {
-      const [existing, settings, ...rest] = await transaction.getAll(
-        orderRef,
-        db.doc("settings/shop"),
-        ...names.map((name) => db.collection("inventory").doc(name)),
-        ...productRefs,
-      );
-      if (existing.exists) {
-        if (existing.get("userId") !== uid) {
-          throw new OrderError("invalid-argument", "Order id is not valid.");
-        }
-        return { orderId };
-      }
+    const refs = [
+      db.doc("settings/shop"),
+      ...names.map((name) => db.collection("inventory").doc(name)),
+      ...productRefs,
+    ];
+    return createOrder(uid, orderRef, refs, (_, [settings, ...rest]) => {
       const categories = rest.slice(0, names.length);
       const rates = new Map(
         names.map((name, i) => [name, taxRate(categories[i].data())]),
@@ -91,18 +131,35 @@ exports.placeOrder = onCall(
       ).map((item) => ({ ...item, taxRate: rates.get(item.category) }));
       const bill = billFor(items, deliveryRule(settings.data()));
       checkTotal(bill.total, expectedTotal);
-      transaction.create(orderRef, {
-        userId: uid,
+      return {
         items,
         ...billFields(bill),
         address,
         paymentMethod,
-        paymentStatus: "pending",
         status: paymentMethod === "upi" ? "awaiting_payment" : "pending",
-        createdAt: FieldValue.serverTimestamp(),
-      });
-      return { orderId };
+      };
     });
+  }),
+);
+
+/** Places an order from a photo that the customer has uploaded. */
+exports.placePhotoOrder = onCall(
+  callable,
+  authenticated(async (uid, data) => {
+    const orderId = documentId(data.orderId, "Order id");
+    const address = parseAddress(data.address);
+    const { imageUrl } = data;
+    if (!isOwnPhoto(imageUrl, app.options.storageBucket, uid)) {
+      throw new OrderError("invalid-argument", "The photo is not valid.");
+    }
+    const orderRef = getFirestore().collection("photo_orders").doc(orderId);
+    return createOrder(uid, orderRef, [], (user) => ({
+      userName: String(user.get("name") ?? ""),
+      address,
+      imageUrl,
+      paymentMethod: "cod",
+      status: "pending",
+    }));
   }),
 );
 
@@ -179,6 +236,7 @@ async function readPhoto(url) {
  * with the order, so that each photo is only ever read once.
  */
 exports.readList = onCall(
+  callable,
   authenticated(async (uid, data) => {
     const db = getFirestore();
     const id = documentId(data.orderId, "Order id");
@@ -244,15 +302,26 @@ async function markPaid(orderRef, { id, amount }) {
   });
 }
 
+/** Every checkout asks Razorpay, so nobody may start them without end. */
+const countPayment = (uid) =>
+  getFirestore().runTransaction(async (transaction) => {
+    const usage = await transaction.get(limitsRef(uid));
+    transaction.set(
+      limitsRef(uid),
+      countUse(usage.data(), "payments", new Date()),
+    );
+  });
+
 /**
  * Prepares the checkout for an unpaid order. Returns `{ paid: true }` instead
  * when an earlier payment turns out to have gone through.
  */
 exports.createPayment = onCall(
-  { secrets: [keyId, keySecret] },
+  { ...callable, secrets: [keyId, keySecret] },
   authenticated(async (uid, data) => {
     const order = await ownOrder(uid, data);
     if (order.get("paymentStatus") === "paid") return { paid: true };
+    await countPayment(uid);
 
     const publicKey = keyId.value().trim();
     const client = razorpay(publicKey, keySecret.value().trim());
@@ -289,7 +358,7 @@ exports.createPayment = onCall(
 
 /** Called by the app right after checkout. */
 exports.confirmPayment = onCall(
-  { secrets: [keySecret] },
+  { ...callable, secrets: [keySecret] },
   authenticated(async (uid, data) => {
     const payment = await paymentRef(data.razorpayOrderId).get();
     if (!payment.exists || payment.get("userId") !== uid) {

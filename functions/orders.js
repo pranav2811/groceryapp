@@ -51,6 +51,25 @@ function mapPin(address) {
   return { lat, lng };
 }
 
+function phoneNumber(value) {
+  const phone = text(value, "Phone number", { max: 15 });
+  if (!/^\+?\d{10,13}$/.test(phone)) throw invalid("The phone number is not valid.");
+  return phone;
+}
+
+/** Keeps only the fields that an address may contain. */
+const parseAddress = (address) => ({
+  name: text(address?.name, "Name"),
+  phone: phoneNumber(address?.phone),
+  flatHouseFloorBuilding: text(address?.flatHouseFloorBuilding, "Address"),
+  areaSectorLocality: text(address?.areaSectorLocality, "Area"),
+  nearbyLandmark: text(address?.nearbyLandmark, "Landmark", {
+    required: false,
+  }),
+  type: text(address?.type, "Address type", { required: false, max: 20 }),
+  ...mapPin(address),
+});
+
 /** Checks the request and keeps only the fields an order may contain. */
 function parseRequest(data) {
   const { items, address, paymentMethod, expectedTotal } = data ?? {};
@@ -82,17 +101,7 @@ function parseRequest(data) {
     lines,
     paymentMethod,
     expectedTotal,
-    address: {
-      name: text(address?.name, "Name"),
-      phone: text(address?.phone, "Phone number", { max: 15 }),
-      flatHouseFloorBuilding: text(address?.flatHouseFloorBuilding, "Address"),
-      areaSectorLocality: text(address?.areaSectorLocality, "Area"),
-      nearbyLandmark: text(address?.nearbyLandmark, "Landmark", {
-        required: false,
-      }),
-      type: text(address?.type, "Address type", { required: false, max: 20 }),
-      ...mapPin(address),
-    },
+    address: parseAddress(address),
   };
 }
 
@@ -131,8 +140,14 @@ function checkTotal(paise, expectedTotal) {
   }
 }
 
+/** Anyone could sign with a secret that is empty or easy to guess. */
+const MIN_SECRET_LENGTH = 16;
+
 /** Constant-time check of a hex HMAC-SHA256 signature. */
 function isSignatureValid(payload, signature, secret) {
+  if (!secret || secret.length < MIN_SECRET_LENGTH) {
+    throw new Error("A Razorpay secret is missing or too short.");
+  }
   const expected = crypto.createHmac("sha256", secret).update(payload).digest();
   const actual = Buffer.from(String(signature ?? ""), "hex");
   return (
@@ -146,6 +161,7 @@ module.exports = {
   checkTotal,
   documentId,
   isSignatureValid,
+  parseAddress,
   parsePrice,
   parseRequest,
   priceItems,

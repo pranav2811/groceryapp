@@ -33,18 +33,48 @@ service cloud.firestore {
         && changesOnly(['status', 'updatedAt']);
     }
 
+    // Finished orders stay as they are. Only delivery marks an order as paid
+    // here, for cash; online payments are recorded by the functions.
     function isAdminUpdatingStatus() {
+      let before = resource.data;
+      let after = request.resource.data;
       return isAdmin()
-        && changesOnly(['status', 'paymentStatus', 'updatedAt']);
+        && changesOnly(['status', 'paymentStatus', 'updatedAt'])
+        && !(before.get('status', 'pending')
+          in ['delivered', 'rejected', 'cancelled'])
+        && after.status
+          in ['confirmed', 'out_for_delivery', 'delivered', 'rejected']
+        && (after.get('paymentStatus', 'pending')
+            == before.get('paymentStatus', 'pending')
+          || (after.status == 'delivered' && after.paymentStatus == 'paid'));
+    }
+
+    function isText(value, limit) {
+      return value is string && value.size() <= limit;
+    }
+
+    function isProfileValid() {
+      let profile = request.resource.data;
+      return isText(profile.get('name', ''), 200)
+        && isText(profile.get('email', ''), 254)
+        && profile.get('addresses', []) is list
+        && profile.get('addresses', []).size() <= 10;
     }
 
     // Admins are made by editing `role` in the Firebase console, never by
     // the app.
     match /users/{uid} {
       allow read: if isUser(uid);
-      allow create: if isUser(uid) && request.resource.data.role == 'customer';
+      allow create: if isUser(uid)
+        && request.resource.data.keys()
+          .hasOnly(['name', 'email', 'phone', 'role', 'createdAt'])
+        && request.resource.data.role == 'customer'
+        && request.resource.data.createdAt == request.time
+        && isText(request.resource.data.phone, 15)
+        && isProfileValid();
       allow update: if isUser(uid)
-        && changesOnly(['name', 'email', 'address', 'addresses']);
+        && changesOnly(['name', 'email', 'addresses'])
+        && isProfileValid();
     }
 
     match /inventory/{category} {
@@ -99,20 +129,10 @@ service cloud.firestore {
           || changesOnly(['listText', 'updatedAt']));
     }
 
+    // Created only by the placePhotoOrder function, which limits how many.
     match /photo_orders/{order} {
       allow read: if signedIn()
         && (resource.data.userId == request.auth.uid || isAdmin());
-      allow create: if isUser(request.resource.data.userId)
-        && request.resource.data.keys().hasOnly([
-          'userId', 'userName', 'address', 'imageUrl', 'paymentMethod',
-          'paymentStatus', 'status', 'createdAt'
-        ])
-        && request.resource.data.status == 'pending'
-        && request.resource.data.paymentStatus == 'pending'
-        && request.resource.data.paymentMethod == 'cod'
-        && request.resource.data.imageUrl is string
-        && request.resource.data.address is map
-        && request.resource.data.createdAt == request.time;
       allow update: if isAdminUpdatingStatus()
         || isAdminEditingList()
         || isCustomerCancelling(['pending']);

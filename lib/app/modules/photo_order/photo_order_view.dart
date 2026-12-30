@@ -25,7 +25,11 @@ class PhotoOrderView extends StatefulWidget {
 
 class _PhotoOrderViewState extends State<PhotoOrderView> {
   final _images = Get.find<ImageService>();
+  final _orders = Get.find<OrderRepository>();
   File? _photo;
+
+  /// Kept until the order is placed, so that a retry cannot order twice.
+  late var _orderId = _orders.newOrderId();
   var _busy = false;
 
   @override
@@ -53,7 +57,8 @@ class _PhotoOrderViewState extends State<PhotoOrderView> {
     if (details == null || !mounted) return;
     setState(() => _busy = true);
     final placed = await guarded(
-      () => Get.find<OrderRepository>().placePhotoOrder(
+      () => _orders.placePhotoOrder(
+        orderId: _orderId,
         user: Get.find<SessionService>().user.value!,
         photo: _photo!,
         address: details.address,
@@ -63,7 +68,10 @@ class _PhotoOrderViewState extends State<PhotoOrderView> {
     if (!mounted) return;
     setState(() {
       _busy = false;
-      if (placed) _photo = null;
+      if (placed) {
+        _photo = null;
+        _orderId = _orders.newOrderId();
+      }
     });
     if (placed) {
       showMessage('Order placed. Find it under Photo orders.');

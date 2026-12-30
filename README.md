@@ -24,12 +24,13 @@ flutter pub get
 (cd functions && npm install)
 
 firebase login
-firebase deploy --only firestore,storage,functions:placeOrder
+firebase deploy --only firestore,storage,functions:placeOrder,functions:placePhotoOrder
 flutter run
 ```
 
-Orders cannot be placed until `placeOrder` is deployed. If the CLI asks for the
-Razorpay secrets and you do not take online payments, any placeholder will do.
+Orders cannot be placed until `placeOrder` and `placePhotoOrder` are deployed. If
+the CLI asks for the Razorpay secrets and you do not take online payments, enter
+a long random text for each.
 
 In the Firebase console:
 
@@ -88,7 +89,8 @@ Customers can pay any open order through Razorpay: at checkout, or later from
 their orders. Photo orders can be paid once the shop has entered the total.
 
 1. Store the keys. Paste each one only when the CLI asks for it, never in a
-   file. Make up a long random webhook secret.
+   file. Make up a long random webhook secret; the server refuses to work with
+   one of fewer than 16 characters.
 
    ```sh
    firebase functions:secrets:set RAZORPAY_KEY_ID
@@ -125,7 +127,25 @@ the first is treated as a disclaimer and not shown.
    keyPassword=...
    ```
 
-3. `flutter build appbundle --release`
+3. Build, and keep `build/symbols` to read crash reports later:
+
+   ```sh
+   flutter build appbundle --release --obfuscate --split-debug-info=build/symbols
+   ```
+
+## Security
+
+- Prices, bills, payments and daily order limits are decided in `functions`. The
+  app only suggests; `firestore.rules` and `storage.rules` refuse the rest.
+- Secrets live in Secret Manager, set with `firebase functions:secrets:set`.
+  The Firebase keys in this repository identify the app and are public by
+  design, so restrict them in the Google Cloud console instead of hiding them.
+- **App Check** proves that calls come from the real app. After the app is on
+  Google Play and its requests show as verified, enforce Firestore, Storage and
+  Authentication in the Firebase console, put `ENFORCE_APP_CHECK=true` in
+  `functions/.env` and deploy the functions again.
+- Turn on 2-Step Verification for every account that can open the Firebase,
+  Google Cloud or Razorpay consoles, and for the phone numbers of admins.
 
 ## Code layout
 
@@ -144,4 +164,7 @@ functions          server-side pricing and payments
 flutter analyze --no-fatal-infos
 flutter test
 (cd functions && npm test)
+
+# The security rules. Needs Java 21.
+(cd rules-tests && npm install && npm test)
 ```

@@ -20,6 +20,7 @@ function billingMonth(now) {
  * app writes the URL into the order, so it cannot be trusted as it is.
  */
 function isOwnPhoto(url, bucket, uid) {
+  if (typeof url !== "string" || url.length > 1000) return false;
   try {
     const { protocol, host, pathname } = new URL(url);
     const prefix = `/v0/b/${bucket}/o/`;

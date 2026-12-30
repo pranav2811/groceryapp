@@ -46,10 +46,13 @@ app.*.map.json
 
 # Cloud Functions
 /functions/node_modules/
+/functions/.env*
+/rules-tests/node_modules/
+firebase-debug.log
+*-debug.log
 
 # Release signing
 /android/key.properties
 *.jks
 *.keystore
-# Widget Preview related
-.widget_preview/
+.widget_preview

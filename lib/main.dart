@@ -26,6 +26,9 @@ import 'utils/constants.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  // Errors can name addresses and phone numbers, which do not belong in the
+  // log of a customer's phone.
+  if (kReleaseMode) debugPrint = (_, {wrapWidth}) {};
   await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
   await _activateAppCheck();
   _registerServices(await SharedPreferences.getInstance());

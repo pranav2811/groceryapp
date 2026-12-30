@@ -1,0 +1,12 @@
+{
+  "name": "drgrocersgo-rules-tests",
+  "private": true,
+  "scripts": {
+    "test": "firebase emulators:exec --config ../firebase.json --project demo-shop --only firestore,storage \"node --test --test-concurrency=1\""
+  },
+  "devDependencies": {
+    "@firebase/rules-unit-testing": "^6.0.0",
+    "firebase": "^13.0.0",
+    "firebase-tools": "^16.0.0"
+  }
+}

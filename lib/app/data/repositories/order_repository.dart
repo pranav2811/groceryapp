@@ -121,21 +121,18 @@ class OrderRepository {
     'signature': signature,
   });
 
+  /// Repeating a call with the same [orderId] never creates a second order.
   Future<void> placePhotoOrder({
+    required String orderId,
     required AppUser user,
     required File photo,
     required DeliveryAddress address,
   }) async {
     final imageUrl = await uploadImage(photo, 'photo_orders/${user.uid}');
-    await _db.collection(OrderKind.photo.collection).add({
-      'userId': user.uid,
-      'userName': user.name,
-      'address': address.toMap(),
+    await _call('placePhotoOrder', {
+      'orderId': orderId,
       'imageUrl': imageUrl,
-      'paymentMethod': PaymentMethod.cod.name,
-      'paymentStatus': 'pending',
-      'status': OrderStatus.pending.value,
-      'createdAt': FieldValue.serverTimestamp(),
+      'address': address.toMap(),
     });
   }
 

@@ -33,7 +33,11 @@ Future<bool> guarded(
   } on FirebaseFunctionsException catch (e) {
     debugPrint('$failure ${e.code}: ${e.message}');
     // These codes carry a message our own functions wrote for the user.
-    const readable = {'failed-precondition', 'invalid-argument'};
+    const readable = {
+      'failed-precondition',
+      'invalid-argument',
+      'resource-exhausted',
+    };
     showError(readable.contains(e.code) ? e.message ?? failure : failure);
   } catch (e) {
     debugPrint('$failure $e');

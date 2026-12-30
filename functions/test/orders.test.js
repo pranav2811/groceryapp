@@ -101,10 +101,27 @@ test("refuses stale totals and unavailable products", () => {
   assert.throws(() => priceItems(lines, [undefined]), stale);
 });
 
+test("refuses phone numbers that are not numbers", () => {
+  const { address } = request();
+  const withPhone = (phone) => () =>
+    parseRequest(request({ address: { ...address, phone } }));
+  assert.doesNotThrow(withPhone("+919876543210"));
+  for (const phone of ["*#21#987654", "98765", "9876543210;ext=1"]) {
+    assert.throws(withPhone(phone), { code: "invalid-argument" });
+  }
+});
+
 test("verifies signatures", () => {
-  const good = crypto.createHmac("sha256", "s").update("a|b").digest("hex");
-  assert.equal(isSignatureValid("a|b", good, "s"), true);
-  assert.equal(isSignatureValid("a|c", good, "s"), false);
-  assert.equal(isSignatureValid("a|b", "", "s"), false);
-  assert.equal(isSignatureValid("a|b", undefined, "s"), false);
+  const secret = "a-long-enough-secret";
+  const sign = (key) =>
+    crypto.createHmac("sha256", key).update("a|b").digest("hex");
+  assert.equal(isSignatureValid("a|b", sign(secret), secret), true);
+  assert.equal(isSignatureValid("a|c", sign(secret), secret), false);
+  assert.equal(isSignatureValid("a|b", "", secret), false);
+  assert.equal(isSignatureValid("a|b", undefined, secret), false);
+  // Signed correctly, but with a secret that anyone could try.
+  for (const weak of ["", "x", "placeholder"]) {
+    assert.throws(() => isSignatureValid("a|b", sign(weak), weak));
+  }
+  assert.throws(() => isSignatureValid("a|b", sign(""), undefined));
 });
