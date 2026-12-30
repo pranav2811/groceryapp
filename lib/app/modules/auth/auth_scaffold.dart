@@ -91,7 +91,7 @@ class _Hero extends StatelessWidget {
   final Widget? action;
 
   static const sheetRadius = 28.0;
-  static const _logoHeight = 116.0;
+  static const _logoHeight = 80.0;
 
   @override
   Widget build(BuildContext context) {
@@ -119,8 +119,9 @@ class _Hero extends StatelessWidget {
           ),
           Positioned(
             top: top + 12,
-            left: 0,
-            right: 0,
+            // Clear of the back button.
+            left: 48,
+            right: 48,
             child: Image.asset(
               Constants.wordmark,
               height: _logoHeight,

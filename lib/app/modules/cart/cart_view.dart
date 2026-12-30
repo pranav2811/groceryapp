@@ -4,13 +4,16 @@ import 'package:get/get.dart';
 import '../../../config/theme/app_theme.dart';
 import '../../../utils/formatters.dart';
 import '../../components/app_image.dart';
+import '../../components/bill_summary.dart';
 import '../../components/busy_button.dart';
 import '../../components/message_view.dart';
 import '../../components/quantity_stepper.dart';
+import '../../data/models/bill.dart';
 import '../../data/models/cart.dart';
 import '../../routes/app_routes.dart';
 import '../../services/cart_service.dart';
 import '../../services/session_service.dart';
+import '../../services/shop_service.dart';
 import 'cart_controller.dart';
 
 class CartView extends GetView<CartController> {
@@ -19,23 +22,25 @@ class CartView extends GetView<CartController> {
   @override
   Widget build(BuildContext context) {
     final service = Get.find<CartService>();
+    final shop = Get.find<ShopService>();
     return Obx(() {
       final cart = service.cart;
+      final bill = shop.billFor(cart);
       return Scaffold(
         appBar: AppBar(title: const Text('Your cart')),
         bottomNavigationBar:
             cart.isEmpty
                 ? null
                 : _CheckoutBar(
-                  total: cart.total,
-                  busy: controller.busy.value,
+                  total: bill.total,
+                  busy: controller.busy.value || !shop.isReady,
                   onCheckout: controller.checkout,
                 ),
         body:
             cart.isEmpty
                 ? MessageView(
                   icon: Icons.shopping_bag_outlined,
-                  text: 'Your cart is empty. Add something fresh!',
+                  text: 'Your cart is empty. Stock up your kitchen!',
                   actionLabel: 'Browse products',
                   onAction: () => Get.back<void>(),
                 )
@@ -45,7 +50,13 @@ class CartView extends GetView<CartController> {
                     const _DeliverTo(),
                     _Items(cart.items),
                     const SizedBox(height: 12),
-                    _Bill(cart),
+                    if (shop.isReady) ...[
+                      _FreeDeliveryHint(
+                        rule: shop.delivery.value!,
+                        itemsTotal: bill.itemsTotal,
+                      ),
+                      _Bill(bill: bill, savings: cart.savings),
+                    ],
                   ],
                 ),
       );
@@ -163,45 +174,97 @@ class _CartRow extends StatelessWidget {
 }
 
 class _Bill extends StatelessWidget {
-  const _Bill(this.cart);
+  const _Bill({required this.bill, required this.savings});
 
-  final Cart cart;
+  final Bill bill;
+  final double savings;
 
   @override
   Widget build(BuildContext context) {
-    final text = Theme.of(context).textTheme;
-    Widget line(String label, String value, TextStyle? style) => Row(
-      children: [
-        Expanded(child: Text(label, style: style)),
-        Text(value, style: style),
-      ],
-    );
+    final theme = Theme.of(context);
     return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text('Bill summary', style: text.titleMedium),
-            const SizedBox(height: 10),
-            line(
-              'Items (${cart.count})',
-              formatRupees(cart.total + cart.savings),
-              text.bodyMedium,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text('Bill summary', style: theme.textTheme.titleMedium),
+                const SizedBox(height: 8),
+                BillSummary(bill),
+              ],
             ),
-            if (cart.savings > 0) ...[
-              const SizedBox(height: 6),
-              line(
-                'Discount',
-                '−${formatRupees(cart.savings)}',
-                text.bodyMedium?.copyWith(
-                  color: Theme.of(context).primaryColor,
+          ),
+          if (savings > 0)
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+              color: theme.primaryColor.withValues(alpha: 0.12),
+              child: Text(
+                'You save ${formatRupees(savings)} on MRP',
+                style: theme.textTheme.titleSmall?.copyWith(
+                  color: theme.primaryColor,
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+/// How close the cart is to free delivery.
+class _FreeDeliveryHint extends StatelessWidget {
+  const _FreeDeliveryHint({required this.rule, required this.itemsTotal});
+
+  final DeliveryRule rule;
+  final double itemsTotal;
+
+  @override
+  Widget build(BuildContext context) {
+    final missing = rule.missingFor(itemsTotal);
+    if (missing == null || rule.fee == 0) return const SizedBox.shrink();
+    final theme = Theme.of(context);
+    final isFree = missing == 0;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: Card(
+        child: Padding(
+          padding: const EdgeInsets.all(14),
+          child: Row(
+            children: [
+              Icon(
+                Icons.delivery_dining_rounded,
+                color: isFree ? theme.primaryColor : AppColors.accent,
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      isFree
+                          ? 'You get free delivery'
+                          : 'Add ${formatRupees(missing)} more for free '
+                              'delivery',
+                      style: theme.textTheme.titleSmall,
+                    ),
+                    if (!isFree) ...[
+                      const SizedBox(height: 8),
+                      LinearProgressIndicator(
+                        value: itemsTotal / rule.freeFrom!,
+                        minHeight: 5,
+                        borderRadius: BorderRadius.circular(3),
+                        color: AppColors.accent,
+                        backgroundColor: theme.dividerColor,
+                      ),
+                    ],
+                  ],
                 ),
               ),
             ],
-            const Divider(height: 24),
-            line('To pay', formatRupees(cart.total), text.titleMedium),
-          ],
+          ),
         ),
       ),
     );
@@ -235,7 +298,7 @@ class _CheckoutBar extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(formatRupees(total), style: theme.textTheme.titleLarge),
-                  Text('Total', style: theme.textTheme.bodySmall),
+                  Text('To pay', style: theme.textTheme.bodySmall),
                 ],
               ),
               const SizedBox(width: 24),

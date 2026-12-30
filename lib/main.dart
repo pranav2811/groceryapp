@@ -9,6 +9,7 @@ import 'app/data/local/app_storage.dart';
 import 'app/data/repositories/catalog_repository.dart';
 import 'app/data/repositories/offer_repository.dart';
 import 'app/data/repositories/order_repository.dart';
+import 'app/data/repositories/shop_repository.dart';
 import 'app/data/repositories/user_repository.dart';
 import 'app/routes/app_pages.dart';
 import 'app/routes/app_routes.dart';
@@ -17,6 +18,7 @@ import 'app/services/image_service.dart';
 import 'app/services/location_service.dart';
 import 'app/services/payment_service.dart';
 import 'app/services/session_service.dart';
+import 'app/services/shop_service.dart';
 import 'app/services/theme_service.dart';
 import 'config/theme/app_theme.dart';
 import 'firebase_options.dart';
@@ -55,10 +57,12 @@ void _registerServices(SharedPreferences preferences) {
     ..put(CatalogRepository(), permanent: true)
     ..put(OfferRepository(), permanent: true)
     ..put(OrderRepository(), permanent: true)
+    ..put(ShopRepository(), permanent: true)
     ..put(ImageService(), permanent: true)
     ..put(LocationService(), permanent: true)
     ..put(PaymentService(Get.find()), permanent: true)
     ..put(CartService(), permanent: true)
+    ..put(ShopService(), permanent: true)
     ..put(ThemeService(), permanent: true)
     ..put(SessionService(), permanent: true);
 }

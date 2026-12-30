@@ -14,7 +14,7 @@ class HomeController extends GetxController {
 
   /// Shared with the categories tab.
   late final categories = Loader<List<Category>>(_catalog.categories);
-  late final picks = Loader<List<Product>>(_catalog.freshPicks);
+  late final picks = Loader<List<Product>>(_catalog.picks);
   final offers = <Offer>[].obs;
 
   /// Null while the search box is empty.

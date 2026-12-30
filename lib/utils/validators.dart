@@ -15,6 +15,14 @@ abstract final class Validators {
   static String? email(String? value) =>
       _email.hasMatch((value ?? '').trim()) ? null : 'Enter a valid email';
 
+  /// Zero or more, up to what the database accepts.
+  static String? amount(String? value) {
+    final parsed = double.tryParse((value ?? '').trim());
+    return parsed == null || !(parsed >= 0 && parsed <= 1000000)
+        ? 'Enter an amount, or 0'
+        : null;
+  }
+
   static String? price(String? value) {
     final parsed = double.tryParse((value ?? '').trim());
     return parsed == null || !parsed.isFinite || parsed <= 0

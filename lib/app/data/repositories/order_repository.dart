@@ -6,6 +6,7 @@ import 'package:cloud_functions/cloud_functions.dart';
 import '../../../utils/constants.dart';
 import '../models/app_order.dart';
 import '../models/app_user.dart';
+import '../models/bill.dart';
 import '../models/cart.dart';
 import '../models/delivery_address.dart';
 import 'catalog_repository.dart';
@@ -70,12 +71,13 @@ class OrderRepository {
 
   String newOrderId() => _db.collection(OrderKind.cart.collection).doc().id;
 
-  /// Places the order on the server, which reads prices and stock itself.
-  /// Fails with `failed-precondition` if they no longer match [cart].
+  /// Places the order on the server, which works out the bill itself. Fails
+  /// with `failed-precondition` if it differs from [expectedTotal].
   /// Repeating a call with the same [orderId] never creates a second order.
   Future<void> placeCartOrder({
     required String orderId,
     required Cart cart,
+    required double expectedTotal,
     required DeliveryAddress address,
     required PaymentMethod method,
   }) async {
@@ -89,7 +91,7 @@ class OrderRepository {
             'quantity': item.quantity,
           },
       ],
-      'expectedTotal': cart.total,
+      'expectedTotal': expectedTotal,
       'address': address.toMap(),
       'paymentMethod': method.name,
     });
@@ -143,12 +145,15 @@ class OrderRepository {
     return result['text'] as String;
   }
 
-  /// A null [total] removes the one saved before. The total of a paid order
+  /// A null [bill] removes the one saved before. The bill of a paid order
   /// stays as it is.
-  Future<void> saveList(AppOrder order, String text, {double? total}) =>
+  Future<void> saveList(AppOrder order, String text, {Bill? bill}) =>
       _update(order, {
         'listText': text,
-        if (!order.isPaid) 'total': total ?? FieldValue.delete(),
+        if (!order.isPaid) ...{
+          'total': bill?.total ?? FieldValue.delete(),
+          'deliveryFee': bill?.deliveryFee ?? FieldValue.delete(),
+        },
       });
 
   Future<void> cancel(AppOrder order) =>

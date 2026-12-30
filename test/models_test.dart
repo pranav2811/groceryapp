@@ -1,6 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:groceryapp/app/data/models/app_order.dart';
 import 'package:groceryapp/app/data/models/app_user.dart';
+import 'package:groceryapp/app/data/models/bill.dart';
+import 'package:groceryapp/app/data/models/day_summary.dart';
 import 'package:groceryapp/app/data/models/delivery_address.dart';
 import 'package:groceryapp/app/data/models/product.dart';
 
@@ -148,6 +150,80 @@ void main() {
       expect(DeliveryAddress.tryParse(null), isNull);
       expect(DeliveryAddress.tryParse(<String, dynamic>{}), isNull);
     });
+  });
+
+  group('Bill', () {
+    const rule = DeliveryRule(fee: 30, freeFrom: 500);
+
+    // The same case as in functions/test/bill.test.js.
+    test('takes GST out of the price and adds delivery', () {
+      final bill = Bill.of([
+        (price: 120, quantity: 1, taxRate: 5),
+        (price: 60, quantity: 2, taxRate: 0),
+        (price: 118, quantity: 1, taxRate: 18),
+      ], rule);
+      expect(bill.taxes.map((t) => [t.rate, t.taxable, t.cgst, t.sgst]), [
+        [5, 114.28, 2.86, 2.86],
+        [18, 100, 9, 9],
+      ]);
+      expect(bill.itemsTotal, 358);
+      expect(bill.total, 388);
+      expect(bill.beforeTax, closeTo(334.28, 0.001));
+    });
+
+    test('delivery is free from the threshold on', () {
+      expect(rule.feeFor(499.99), 30);
+      expect(rule.feeFor(500), 0);
+      expect(rule.missingFor(480), 20);
+      expect(rule.missingFor(800), 0);
+      expect(const DeliveryRule(fee: 30).feeFor(9000), 30);
+      expect(const DeliveryRule(fee: 30).missingFor(10), isNull);
+    });
+
+    test('delivery costs nothing until the shop sets it', () {
+      expect(DeliveryRule.fromMap(null).feeFor(10), 0);
+      expect(DeliveryRule.fromMap({'deliveryFee': '30'}).fee, 0);
+      expect(DeliveryRule.fromMap(rule.toMap()).toMap(), rule.toMap());
+    });
+
+    test('orders keep the bill they were placed with', () {
+      final order = AppOrder.fromMap(OrderKind.cart, 'o', {
+        'total': 150,
+        'deliveryFee': 30,
+        'taxes': [
+          {'rate': 5, 'taxable': 114.28, 'cgst': 2.86, 'sgst': 2.86},
+          'broken',
+        ],
+      });
+      expect(order.bill?.itemsTotal, 120);
+      expect(order.bill?.cgst, 2.86);
+      expect(order.bill?.total, 150);
+      expect(AppOrder.fromMap(OrderKind.photo, 'o', {}).bill, isNull);
+    });
+  });
+
+  test('a day counts only what was really ordered on it', () {
+    final now = DateTime(2026, 3, 5, 18);
+    AppOrder order(DateTime? at, double? total, OrderStatus status) => AppOrder(
+      id: 'o',
+      kind: OrderKind.cart,
+      status: status,
+      paymentMethod: PaymentMethod.cod,
+      isPaid: false,
+      createdAt: at,
+      total: total,
+    );
+    final day = DaySummary.of([
+      order(DateTime(2026, 3, 5, 9), 200, OrderStatus.pending),
+      order(DateTime(2026, 3, 5, 10), 100, OrderStatus.delivered),
+      order(DateTime(2026, 3, 5, 11), null, OrderStatus.pending),
+      order(DateTime(2026, 3, 5, 12), 900, OrderStatus.cancelled),
+      order(DateTime(2026, 3, 5, 12), 900, OrderStatus.awaitingPayment),
+      order(DateTime(2026, 3, 4, 23), 900, OrderStatus.delivered),
+      order(null, 900, OrderStatus.pending),
+    ], now);
+    expect(day.orders, 3);
+    expect(day.sales, 300);
   });
 
   group('AppOrder', () {

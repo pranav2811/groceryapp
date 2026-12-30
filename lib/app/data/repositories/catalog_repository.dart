@@ -40,8 +40,8 @@ class CatalogRepository {
     final snapshot = await _inventory.get();
     return Future.wait(
       snapshot.docs.map((doc) async {
-        final own = (doc.data()['imageUrl'] ?? '').toString();
-        if (own.isNotEmpty) return Category(name: doc.id, imageUrl: own);
+        final category = Category.fromMap(doc.id, doc.data());
+        if (category.imageUrl.isNotEmpty) return category;
         // Fall back to a picture of something in the category.
         final sample = _toProducts(await _items(doc.id).limit(3).get());
         return Category(
@@ -54,8 +54,10 @@ class CatalogRepository {
     );
   }
 
-  Stream<List<String>> watchCategoryNames() => _inventory.snapshots().map(
-    (snapshot) => [for (final doc in snapshot.docs) doc.id],
+  Stream<List<Category>> watchCategories() => _inventory.snapshots().map(
+    (snapshot) => [
+      for (final doc in snapshot.docs) Category.fromMap(doc.id, doc.data()),
+    ],
   );
 
   Future<List<Product>> products(String category) async =>
@@ -103,7 +105,7 @@ class CatalogRepository {
   }
 
   /// A random selection, at most two per category.
-  Future<List<Product>> freshPicks({int count = 8}) async {
+  Future<List<Product>> picks({int count = 8}) async {
     final snapshot = await _db.collectionGroup('items').limit(60).get();
     final pool =
         _toProducts(snapshot).where((p) => p.canBuy).toList()
@@ -147,6 +149,12 @@ class CatalogRepository {
   Future<void> addCategory(String name) => _inventory
       .doc(CatalogCsv.categoryId(name))
       .set({'name': name.trim()}, SetOptions(merge: true));
+
+  Future<void> setTaxRate(String category, double rate) =>
+      _inventory.doc(category).update({'taxRate': rate});
+
+  Future<void> setInStock(Product product, {required bool inStock}) =>
+      _items(product.category).doc(product.id).update({'stock': inStock});
 
   /// Deletes the category and every product in it.
   Future<void> deleteCategory(String name) async {

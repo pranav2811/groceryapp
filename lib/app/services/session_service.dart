@@ -8,6 +8,7 @@ import '../data/models/delivery_address.dart';
 import '../data/repositories/user_repository.dart';
 import '../routes/app_routes.dart';
 import 'cart_service.dart';
+import 'shop_service.dart';
 
 /// The signed-in user, and where they belong in the app.
 class SessionService extends GetxService {
@@ -32,6 +33,7 @@ class SessionService extends GetxService {
     }
     user.value = await _users.find(account.uid);
     final profile = user.value;
+    Get.find<ShopService>().start();
     _open(
       profile == null
           ? Routes.completeProfile
@@ -92,6 +94,7 @@ class SessionService extends GetxService {
   }
 
   Future<void> signOut() async {
+    Get.find<ShopService>().stop();
     await _auth.signOut();
     Get.find<CartService>().clear();
     _open(Routes.login);

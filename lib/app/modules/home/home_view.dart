@@ -116,7 +116,7 @@ class _HomeViewState extends State<HomeView> {
             color: Theme.of(context).colorScheme.onSurface,
           ),
           decoration: InputDecoration(
-            hintText: 'Search for milk, bread, fruit…',
+            hintText: 'Search for atta, oil, dal…',
             hintStyle: Theme.of(context).textTheme.bodyMedium,
             isDense: true,
             prefixIcon: Icon(
@@ -158,7 +158,7 @@ class _HomeViewState extends State<HomeView> {
       _PhotoOrderBanner(onTap: widget.onPhotoOrder),
       const SizedBox(height: 20),
       _SectionHeader(
-        title: 'Fresh picks',
+        title: 'More to explore',
         action: 'Shuffle',
         onTap: _controller.picks.load,
       ),

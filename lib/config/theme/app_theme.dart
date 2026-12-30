@@ -67,7 +67,7 @@ abstract final class AppColors {
   /// The home and profile headers, dark enough for white text in both themes.
   static const header = Color(0xFF07693A);
   static const headerDeep = Color(0xFF054D2B);
-  static const accent = Color(0xFFFFC24B);
+  static const accent = Color(0xFFFFA62B);
   static const onAccent = Color(0xFF3B2A00);
 
   static const pin = Color(0xFFE5383B);

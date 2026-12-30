@@ -4,6 +4,7 @@ const assert = require("node:assert/strict");
 const crypto = require("node:crypto");
 const { test } = require("node:test");
 const {
+  checkTotal,
   isSignatureValid,
   parsePrice,
   parseRequest,
@@ -84,8 +85,7 @@ test("keeps a valid map pin and refuses a broken one", () => {
 
 test("prices items from the catalogue", () => {
   const { lines } = parseRequest(request());
-  const { items, total } = priceItems(lines, [{ name: "Milk", price: "₹30" }], 60);
-  assert.equal(total, 60);
+  const items = priceItems(lines, [{ name: "Milk", price: "₹30" }]);
   assert.deepEqual(items, [
     { category: "Dairy", productId: "milk", quantity: 2, name: "Milk", price: 30 },
   ]);
@@ -95,14 +95,10 @@ test("refuses stale totals and unavailable products", () => {
   const { lines } = parseRequest(request());
   const milk = { name: "Milk", price: 30 };
   const stale = { code: "failed-precondition" };
-  assert.throws(() => priceItems(lines, [milk], 2), stale);
-  assert.throws(() => priceItems(lines, [{ ...milk, stock: false }], 60), stale);
-  assert.throws(() => priceItems(lines, [undefined], 60), stale);
-});
-
-test("adds up in paise", () => {
-  const lines = [{ category: "c", productId: "p", quantity: 3 }];
-  assert.equal(priceItems(lines, [{ name: "x", price: 0.1 }], 0.3).total, 0.3);
+  assert.throws(() => checkTotal(6000, 2), stale);
+  assert.doesNotThrow(() => checkTotal(6000, 60));
+  assert.throws(() => priceItems(lines, [{ ...milk, stock: false }]), stale);
+  assert.throws(() => priceItems(lines, [undefined]), stale);
 });
 
 test("verifies signatures", () => {

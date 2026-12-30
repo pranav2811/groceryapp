@@ -20,6 +20,10 @@ service cloud.firestore {
         .hasOnly(fields);
     }
 
+    function isAmount(value) {
+      return value is number && value >= 0 && value <= 1000000;
+    }
+
     // Customers may only cancel, and only while the order is still open.
     function isCustomerCancelling(openStatuses) {
       return isUser(resource.data.userId)
@@ -56,6 +60,16 @@ service cloud.firestore {
       allow write: if isAdmin();
     }
 
+    // The delivery fee. GST rates are part of the inventory categories.
+    match /settings/shop {
+      allow read: if signedIn();
+      allow write: if isAdmin()
+        && request.resource.data.keys()
+          .hasOnly(['deliveryFee', 'freeDeliveryFrom'])
+        && isAmount(request.resource.data.get('deliveryFee', 0))
+        && isAmount(request.resource.data.get('freeDeliveryFrom', 0));
+    }
+
     match /offers/{offer} {
       allow read: if signedIn();
       allow write: if isAdmin();
@@ -69,16 +83,17 @@ service cloud.firestore {
         || isCustomerCancelling(['pending', 'awaiting_payment']);
     }
 
-    // `listText` is what the shop read from the photo, `total` its bill.
+    // `listText` is what the shop read from the photo, `total` its bill
+    // including `deliveryFee`.
     function isAdminEditingList() {
       return isAdmin()
-        && changesOnly(['listText', 'total', 'updatedAt'])
+        && changesOnly(['listText', 'total', 'deliveryFee', 'updatedAt'])
         && request.resource.data.listText is string
         && request.resource.data.listText.size() <= 5000
         && (!('total' in request.resource.data)
-          || (request.resource.data.total is number
-            && request.resource.data.total > 0
-            && request.resource.data.total <= 1000000))
+          || (isAmount(request.resource.data.total)
+            && request.resource.data.total > 0))
+        && isAmount(request.resource.data.get('deliveryFee', 0))
         // The bill is final once it is paid.
         && (resource.data.get('paymentStatus', 'pending') != 'paid'
           || changesOnly(['listText', 'updatedAt']));

@@ -11,6 +11,7 @@ import '../../routes/app_routes.dart';
 import '../../services/cart_service.dart';
 import '../../services/payment_service.dart';
 import '../../services/session_service.dart';
+import '../../services/shop_service.dart';
 import 'checkout_sheet.dart';
 
 class CartController extends GetxController {
@@ -41,8 +42,10 @@ class CartController extends GetxController {
   }
 
   Future<void> checkout() async {
-    if (busy.value || _cart.cart.isEmpty) return;
-    final details = await showCheckoutSheet(total: _cart.cart.total);
+    final shop = Get.find<ShopService>();
+    if (busy.value || _cart.cart.isEmpty || !shop.isReady) return;
+    final total = shop.billFor(_cart.cart).total;
+    final details = await showCheckoutSheet(total: total);
     if (details == null) return;
 
     busy.value = true;
@@ -56,6 +59,7 @@ class CartController extends GetxController {
         await _orders.placeCartOrder(
           orderId: _orderId,
           cart: _cart.cart,
+          expectedTotal: total,
           address: details.address,
           method: details.method,
         );

@@ -6,8 +6,10 @@ const logger = require("firebase-functions/logger");
 const { defineSecret } = require("firebase-functions/params");
 const { setGlobalOptions } = require("firebase-functions/v2");
 const { HttpsError, onCall, onRequest } = require("firebase-functions/v2/https");
+const { billFields, billFor, deliveryRule, taxRate } = require("./bill");
 const {
   OrderError,
+  checkTotal,
   documentId,
   isSignatureValid,
   parseRequest,
@@ -50,8 +52,8 @@ const authenticated = (handler) => async (request) => {
 };
 
 /**
- * Creates a cart order with prices and stock read from the catalogue, never
- * from the client. The client picks the order id, so a retry after a lost
+ * Creates a cart order with prices, stock, GST and the delivery fee read from
+ * the database, never from the client. The client picks the order id, so a retry after a lost
  * response returns the first order rather than placing a second one.
  */
 exports.placeOrder = onCall(
@@ -64,9 +66,13 @@ exports.placeOrder = onCall(
       db.doc(`inventory/${category}/items/${productId}`),
     );
 
+    const names = [...new Set(lines.map((line) => line.category))];
+
     return db.runTransaction(async (transaction) => {
-      const [existing, ...products] = await transaction.getAll(
+      const [existing, settings, ...rest] = await transaction.getAll(
         orderRef,
+        db.doc("settings/shop"),
+        ...names.map((name) => db.collection("inventory").doc(name)),
         ...productRefs,
       );
       if (existing.exists) {
@@ -75,15 +81,20 @@ exports.placeOrder = onCall(
         }
         return { orderId };
       }
-      const { items, total } = priceItems(
-        lines,
-        products.map((snapshot) => snapshot.data()),
-        expectedTotal,
+      const categories = rest.slice(0, names.length);
+      const rates = new Map(
+        names.map((name, i) => [name, taxRate(categories[i].data())]),
       );
+      const items = priceItems(
+        lines,
+        rest.slice(names.length).map((snapshot) => snapshot.data()),
+      ).map((item) => ({ ...item, taxRate: rates.get(item.category) }));
+      const bill = billFor(items, deliveryRule(settings.data()));
+      checkTotal(bill.total, expectedTotal);
       transaction.create(orderRef, {
         userId: uid,
         items,
-        total,
+        ...billFields(bill),
         address,
         paymentMethod,
         paymentStatus: "pending",

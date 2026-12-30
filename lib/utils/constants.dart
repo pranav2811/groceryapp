@@ -1,5 +1,6 @@
 abstract final class Constants {
-  static const appName = 'GroceryGo';
+  static const appName = 'DR Grocers Go';
+  static const tagline = '75 years of trust. Now at your door.';
   static const countryCode = '+91';
 
   /// Region the Cloud Functions are deployed to. Keep in sync with
@@ -15,10 +16,9 @@ abstract final class Constants {
 
   // Images
   static const logo = 'assets/images/app_icon.png';
-  static const wordmark = 'assets/images/grocerylogo.png';
+  static const wordmark = 'assets/images/wordmark.png';
+  static const cart = 'assets/images/cart.png';
   static const groceries = 'assets/images/groceries.webp';
-  static const background = 'assets/images/background.png';
-  static const backgroundDark = 'assets/images/background_dark.png';
 
   // Icons
   static const homeIcon = 'assets/vectors/home.svg';

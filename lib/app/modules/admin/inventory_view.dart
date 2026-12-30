@@ -1,17 +1,17 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
+import '../../../config/theme/app_theme.dart';
 import '../../../utils/catalog_csv.dart';
-import '../../../utils/formatters.dart';
-import '../../components/app_image.dart';
 import '../../components/feedback.dart';
-import '../../components/loader.dart';
 import '../../components/message_view.dart';
-import '../../data/models/product.dart';
+import '../../data/models/category.dart';
 import '../../data/repositories/catalog_repository.dart';
-import 'product_form_view.dart';
+import '../../services/shop_service.dart';
+import 'category_products_view.dart';
+import 'tax_rates_view.dart';
 
-/// Categories, each expanding to its products.
+/// The categories, each opening its products.
 class InventoryView extends StatelessWidget {
   const InventoryView({super.key});
 
@@ -36,100 +36,63 @@ class InventoryView extends StatelessWidget {
       icon: const Icon(Icons.add),
       label: const Text('Category'),
     ),
-    body: StreamView<List<String>>(
-      create: Get.find<CatalogRepository>().watchCategoryNames,
-      builder:
-          (categories) =>
-              categories.isEmpty
-                  ? const MessageView(
-                    icon: Icons.category_outlined,
-                    text: 'Add a category to get started',
-                  )
-                  : ListView.separated(
-                    padding: const EdgeInsets.fromLTRB(16, 8, 16, 96),
-                    itemCount: categories.length,
-                    separatorBuilder: (_, _) => const SizedBox(height: 12),
-                    itemBuilder:
-                        (_, i) => _CategoryTile(
-                          key: ValueKey(categories[i]),
-                          category: categories[i],
-                        ),
-                  ),
-    ),
+    body: Obx(() {
+      final categories = Get.find<ShopService>().categories.value;
+      if (categories == null) return const LoadingView();
+      if (categories.isEmpty) {
+        return const MessageView(
+          icon: Icons.category_outlined,
+          text: 'Add a category to get started',
+        );
+      }
+      return ListView.separated(
+        padding: const EdgeInsets.fromLTRB(16, 16, 16, 96),
+        itemCount: categories.length,
+        separatorBuilder: (_, _) => const SizedBox(height: 10),
+        itemBuilder: (_, i) => _CategoryCard(categories[i], index: i),
+      );
+    }),
   );
 }
 
-class _CategoryTile extends StatelessWidget {
-  const _CategoryTile({super.key, required this.category});
+class _CategoryCard extends StatelessWidget {
+  const _CategoryCard(this.category, {required this.index});
 
-  final String category;
-
-  Future<void> _delete() async {
-    final confirmed = await confirm(
-      title: 'Delete $category?',
-      message: 'Every product in it is deleted too. This cannot be undone.',
-      action: 'Delete',
-    );
-    if (!confirmed) return;
-    await guarded(
-      () => Get.find<CatalogRepository>().deleteCategory(category),
-      failure: 'Could not delete the category. Please try again.',
-    );
-  }
-
-  void _edit([Product? product]) =>
-      Get.to<void>(() => ProductFormView(category: category, product: product));
+  final Category category;
+  final int index;
 
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
     return Card(
-      child: ExpansionTile(
-        shape: const Border(),
-        title: Text(category, style: text.titleMedium),
-        children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              TextButton.icon(
-                onPressed: _edit,
-                icon: const Icon(Icons.add),
-                label: const Text('Add product'),
-              ),
-              TextButton.icon(
-                onPressed: _delete,
-                icon: const Icon(Icons.delete_outline),
-                label: const Text('Delete category'),
-              ),
-            ],
+      child: ListTile(
+        contentPadding: const EdgeInsets.fromLTRB(12, 6, 12, 6),
+        leading: Container(
+          width: 46,
+          height: 46,
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            color: AppColors.tint(index),
+            borderRadius: BorderRadius.circular(12),
           ),
-          StreamView<List<Product>>(
-            create: () => Get.find<CatalogRepository>().watchProducts(category),
-            builder:
-                (products) => ListView.builder(
-                  shrinkWrap: true,
-                  physics: const NeverScrollableScrollPhysics(),
-                  itemCount: products.length,
-                  itemBuilder: (_, i) {
-                    final product = products[i];
-                    return ListTile(
-                      leading: AppImage(
-                        product.imageUrl,
-                        width: 48,
-                        height: 48,
-                      ),
-                      title: Text(product.name),
-                      subtitle: Text(
-                        '${formatRupees(product.price)} · '
-                        '${product.inStock ? 'In stock' : 'Out of stock'}',
-                      ),
-                      trailing: const Icon(Icons.edit_outlined),
-                      onTap: () => _edit(product),
-                    );
-                  },
-                ),
+          child: Text(
+            category.name.characters.first.toUpperCase(),
+            style: text.titleLarge?.copyWith(color: AppColors.onTint),
           ),
-        ],
+        ),
+        title: Text(category.name, style: text.titleSmall),
+        trailing: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            TaxChip(category),
+            const SizedBox(width: 4),
+            const Icon(Icons.chevron_right_rounded),
+          ],
+        ),
+        onTap:
+            () => Get.to<void>(
+              () => CategoryProductsView(category: category.name),
+            ),
       ),
     );
   }

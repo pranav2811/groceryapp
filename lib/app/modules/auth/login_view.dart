@@ -35,8 +35,8 @@ class _LoginViewState extends State<LoginView> {
     final theme = Theme.of(context);
     final digits = theme.textTheme.titleMedium?.copyWith(letterSpacing: 0.5);
     return AuthScaffold(
-      title: 'Groceries at your door',
-      subtitle: 'Log in or sign up with your mobile number',
+      title: 'Log in or sign up',
+      subtitle: 'All you need is your mobile number',
       child: Form(
         key: _form,
         child: Column(

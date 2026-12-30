@@ -4,22 +4,16 @@ import 'package:get/get.dart';
 import '../../../config/theme/app_theme.dart';
 import '../../../utils/formatters.dart';
 import '../../components/app_image.dart';
+import '../../components/bill_summary.dart';
 import '../../data/models/app_order.dart';
 import '../../data/repositories/catalog_repository.dart';
 
-/// One order, used by both the customer and the admin lists. [actions] are the
-/// buttons that list allows.
+/// One of the customer's orders. [actions] are the buttons it offers.
 class OrderCard extends StatelessWidget {
-  const OrderCard({
-    super.key,
-    required this.order,
-    required this.actions,
-    this.showCustomer = false,
-  });
+  const OrderCard({super.key, required this.order, required this.actions});
 
   final AppOrder order;
   final List<Widget> actions;
-  final bool showCustomer;
 
   @override
   Widget build(BuildContext context) {
@@ -36,24 +30,22 @@ class OrderCard extends StatelessWidget {
           children: [
             Text(
               [
-                if (showCustomer && order.customerName.isNotEmpty)
-                  order.customerName,
                 if (createdAt != null) formatDateTime(createdAt),
                 if (total != null) formatRupees(total),
               ].join(' · '),
               style: text.bodySmall,
             ),
-            _Preview(order),
-            _Progress(order.status),
+            OrderPreview(order),
+            OrderProgress(order.status),
           ],
         ),
-        trailing: _StatusLabel(order.status),
+        trailing: StatusLabel(order.status),
         childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
         expandedCrossAxisAlignment: CrossAxisAlignment.start,
         children: [
           if (order.imageUrl.isNotEmpty) ...[
             GestureDetector(
-              onTap: () => _openImage(order.imageUrl),
+              onTap: () => openPhoto(order.imageUrl),
               child: ClipRRect(
                 borderRadius: BorderRadius.circular(12),
                 child: AppImage(
@@ -65,29 +57,15 @@ class OrderCard extends StatelessWidget {
             ),
             const SizedBox(height: 12),
           ],
-          if (showCustomer)
-            for (final line in order.listLines)
-              Padding(
-                padding: const EdgeInsets.only(bottom: 4),
-                child: Text('•  $line', style: text.bodyMedium),
-              ),
-          for (final item in order.items)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 4),
-              child: Row(
-                children: [
-                  OrderItemImage(item, size: 40),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Text(
-                      '${item.quantity} × ${item.name}',
-                      style: text.bodyMedium,
-                    ),
-                  ),
-                  Text(formatRupees(item.total), style: text.bodyMedium),
-                ],
-              ),
+          for (final item in order.items) OrderItemRow(item),
+          if (order.bill case final bill?) ...[
+            const Divider(height: 20),
+            BillSummary(
+              bill,
+              totalLabel: 'Total',
+              showDelivery: order.deliveryFee != null,
             ),
+          ],
           const SizedBox(height: 8),
           Text(order.paymentSummary, style: text.bodyMedium),
           if (address != null) ...[
@@ -103,32 +81,58 @@ class OrderCard extends StatelessWidget {
       ),
     );
   }
+}
 
-  void _openImage(String url) => Get.dialog<void>(
-    Dialog.fullscreen(
-      backgroundColor: Colors.black,
-      child: Stack(
-        fit: StackFit.expand,
+/// Shows a photographed list in full, to zoom into.
+void openPhoto(String url) => Get.dialog<void>(
+  Dialog.fullscreen(
+    backgroundColor: Colors.black,
+    child: Stack(
+      fit: StackFit.expand,
+      children: [
+        InteractiveViewer(
+          maxScale: 5,
+          child: AppImage(url, fit: BoxFit.contain),
+        ),
+        const SafeArea(
+          child: Align(
+            alignment: Alignment.topRight,
+            child: CloseButton(color: Colors.white),
+          ),
+        ),
+      ],
+    ),
+  ),
+);
+
+class OrderItemRow extends StatelessWidget {
+  const OrderItemRow(this.item, {super.key});
+
+  final OrderItem item;
+
+  @override
+  Widget build(BuildContext context) {
+    final style = Theme.of(context).textTheme.bodyMedium;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: Row(
         children: [
-          InteractiveViewer(
-            maxScale: 5,
-            child: AppImage(url, fit: BoxFit.contain),
+          OrderItemImage(item, size: 40),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Text('${item.quantity} × ${item.name}', style: style),
           ),
-          const SafeArea(
-            child: Align(
-              alignment: Alignment.topRight,
-              child: CloseButton(color: Colors.white),
-            ),
-          ),
+          const SizedBox(width: 8),
+          Text(formatRupees(item.total), style: style),
         ],
       ),
-    ),
-  );
+    );
+  }
 }
 
 /// Pictures and names of what was ordered, visible without opening the card.
-class _Preview extends StatelessWidget {
-  const _Preview(this.order);
+class OrderPreview extends StatelessWidget {
+  const OrderPreview(this.order, {super.key});
 
   final AppOrder order;
 
@@ -173,8 +177,8 @@ class _Preview extends StatelessWidget {
 }
 
 /// How far an open order has come. Nothing for finished or unpaid orders.
-class _Progress extends StatelessWidget {
-  const _Progress(this.status);
+class OrderProgress extends StatelessWidget {
+  const OrderProgress(this.status, {super.key});
 
   final OrderStatus status;
 
@@ -275,8 +279,8 @@ class _Thumbnail extends StatelessWidget {
   );
 }
 
-class _StatusLabel extends StatelessWidget {
-  const _StatusLabel(this.status);
+class StatusLabel extends StatelessWidget {
+  const StatusLabel(this.status, {super.key});
 
   final OrderStatus status;
 

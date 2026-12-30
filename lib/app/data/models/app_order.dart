@@ -1,4 +1,5 @@
 import '../../../utils/formatters.dart';
+import 'bill.dart';
 import 'delivery_address.dart';
 import 'product.dart';
 
@@ -99,6 +100,8 @@ class AppOrder {
     this.imageUrl = '',
     this.listText,
     this.total,
+    this.deliveryFee,
+    this.taxes = const [],
     this.paidAmount,
   });
 
@@ -118,6 +121,21 @@ class AppOrder {
 
   /// Null for photo orders until the shop has entered the bill.
   final double? total;
+
+  /// Part of [total]. Null for orders from before there was a fee.
+  final double? deliveryFee;
+
+  /// The GST in [total]. Empty for photo orders, which are not itemised.
+  final List<TaxLine> taxes;
+
+  Bill? get bill => switch (total) {
+    null => null,
+    final total => Bill(
+      itemsTotal: total - (deliveryFee ?? 0),
+      taxes: taxes,
+      deliveryFee: deliveryFee ?? 0,
+    ),
+  };
 
   /// What was paid online. Null for cash.
   final double? paidAmount;
@@ -180,6 +198,11 @@ class AppOrder {
               : kind == OrderKind.cart
               ? items.fold<double>(0, (sum, item) => sum + item.total)
               : null,
+      deliveryFee: switch (data['deliveryFee']) {
+        final num fee => fee.toDouble(),
+        _ => null,
+      },
+      taxes: TaxLine.parseList(data['taxes']),
       paidAmount: switch (data['paidAmount']) {
         final num paid => paid.toDouble(),
         _ => null,

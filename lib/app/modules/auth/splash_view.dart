@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:get/get.dart';
 
+import '../../../config/theme/app_theme.dart';
 import '../../../utils/constants.dart';
 import '../../components/message_view.dart';
 import '../../services/session_service.dart';
@@ -35,20 +36,69 @@ class _SplashViewState extends State<SplashView> {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
     if (_failed) return Scaffold(body: MessageView.error(onRetry: _start));
     return Scaffold(
-      backgroundColor: theme.primaryColorLight,
+      backgroundColor: AppColors.header,
       body: Center(
-        child: CircleAvatar(
-          radius: 55,
-          backgroundColor: theme.primaryColorDark,
-          child: Image.asset(Constants.logo, width: 67),
-        ).animate().fade().slideY(
+        child: const _Brand().animate().fade().slideY(
           duration: 500.ms,
-          begin: 0.5,
+          begin: 0.2,
           curve: Curves.easeOut,
         ),
+      ),
+    );
+  }
+}
+
+/// The cart with the shop's full name, its initials picked out.
+class _Brand extends StatelessWidget {
+  const _Brand();
+
+  static const _initial = TextStyle(color: AppColors.accent);
+
+  @override
+  Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 32),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Image.asset(Constants.cart, width: 150, excludeFromSemantics: true),
+          const SizedBox(height: 24),
+          FittedBox(
+            child: Text.rich(
+              const TextSpan(
+                children: [
+                  TextSpan(text: 'D', style: _initial),
+                  TextSpan(text: 'aya '),
+                  TextSpan(text: 'R', style: _initial),
+                  TextSpan(text: 'am'),
+                ],
+              ),
+              style: text.headlineMedium?.copyWith(
+                fontSize: 46,
+                height: 1.1,
+                color: Colors.white,
+              ),
+            ),
+          ),
+          Text(
+            'Grocers Go',
+            style: text.headlineMedium?.copyWith(
+              fontSize: 26,
+              color: Colors.white,
+            ),
+          ),
+          const SizedBox(height: 12),
+          Text(
+            Constants.tagline,
+            textAlign: TextAlign.center,
+            style: text.bodyMedium?.copyWith(
+              color: Colors.white.withValues(alpha: 0.85),
+            ),
+          ),
+        ],
       ),
     );
   }

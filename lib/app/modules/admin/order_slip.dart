@@ -13,6 +13,7 @@ import '../../../utils/constants.dart';
 import '../../../utils/formatters.dart';
 import '../../components/feedback.dart';
 import '../../data/models/app_order.dart';
+import 'tax_rates_view.dart';
 
 /// Opens the phone's print screen, which can also save a PDF.
 Future<void> printOrder(AppOrder order) => guarded(() async {
@@ -182,6 +183,17 @@ class _Slip {
           hasBox: true,
         ),
       if (lines.isNotEmpty || order.items.isNotEmpty) _divider(),
+      for (final tax in order.taxes)
+        _row(
+          'CGST ${formatRate(tax.rate / 2)}% + SGST ${formatRate(tax.rate / 2)}%'
+          ' on ${formatRupees(tax.taxable)}',
+          end: formatRupees(tax.cgst + tax.sgst),
+          size: _fontSize * 0.85,
+        ),
+      if (order.taxes.isNotEmpty)
+        _row('GST is included in the prices.', size: _fontSize * 0.85),
+      if (order.deliveryFee case final fee?)
+        _row('Delivery fee', end: fee == 0 ? 'Free' : formatRupees(fee)),
       if (total != null)
         _row(
           'Total',

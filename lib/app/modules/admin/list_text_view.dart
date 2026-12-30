@@ -9,10 +9,12 @@ import '../../components/app_image.dart';
 import '../../components/busy_button.dart';
 import '../../components/feedback.dart';
 import '../../data/models/app_order.dart';
+import '../../data/models/bill.dart';
 import '../../data/repositories/order_repository.dart';
+import '../../services/shop_service.dart';
 
 /// The photo of a list next to its text, for the admin to check and correct,
-/// and the bill, which they add up themselves.
+/// and the price of the items, which they add up themselves.
 /// Reads the photo first if nobody has yet.
 class ListTextView extends StatefulWidget {
   const ListTextView({super.key, required this.order});
@@ -27,16 +29,25 @@ class _ListTextViewState extends State<ListTextView> {
   static final _amount = RegExp(r'^\d{0,6}(\.\d{0,2})?$');
 
   final _orders = Get.find<OrderRepository>();
+  final _shop = Get.find<ShopService>();
   late final _text = TextEditingController(text: widget.order.listText);
   late final _total = TextEditingController(text: _initialTotal);
   late var _wasRead = widget.order.listText != null;
   var _reading = false;
   var _saving = false;
 
-  String get _initialTotal => switch (widget.order.total) {
+  String get _initialTotal => switch (widget.order.bill?.itemsTotal) {
     final total? => formatRupees(total).substring(1),
     null => '',
   };
+
+  /// Null while no amount is entered. The usual delivery fee comes on top.
+  Bill? get _bill {
+    final itemsTotal = double.tryParse(_total.text.trim());
+    if (itemsTotal == null || itemsTotal <= 0) return null;
+    final rule = _shop.delivery.value ?? const DeliveryRule();
+    return Bill(itemsTotal: itemsTotal, deliveryFee: rule.feeFor(itemsTotal));
+  }
 
   @override
   void initState() {
@@ -73,15 +84,14 @@ class _ListTextViewState extends State<ListTextView> {
   }
 
   Future<void> _save() async {
-    final entered = _total.text.trim();
-    final total = double.tryParse(entered);
-    if (entered.isNotEmpty && (total == null || total <= 0)) {
+    final bill = _bill;
+    if (_total.text.trim().isNotEmpty && bill == null) {
       showError('Enter a total above 0, or leave it empty.');
       return;
     }
     setState(() => _saving = true);
     final saved = await guarded(
-      () => _orders.saveList(widget.order, _text.text.trim(), total: total),
+      () => _orders.saveList(widget.order, _text.text.trim(), bill: bill),
       failure: 'Could not save the list. Please try again.',
     );
     if (!mounted) return;
@@ -141,27 +151,9 @@ class _ListTextViewState extends State<ListTextView> {
                 ),
                 const SizedBox(height: 8),
               ],
-              TextField(
-                controller: _total,
-                enabled: !_reading && !widget.order.isPaid,
-                keyboardType: const TextInputType.numberWithOptions(
-                  decimal: true,
-                ),
-                style: theme.textTheme.titleMedium,
-                inputFormatters: [
-                  // Up to six digits, and paise.
-                  TextInputFormatter.withFunction(
-                    (before, now) => _amount.hasMatch(now.text) ? now : before,
-                  ),
-                ],
-                decoration: InputDecoration(
-                  labelText: 'Total bill',
-                  prefixText: '₹ ',
-                  helperText:
-                      widget.order.isPaid
-                          ? 'Already paid, so this cannot change.'
-                          : 'The customer sees and pays this.',
-                ),
+              ListenableBuilder(
+                listenable: _total,
+                builder: (_, _) => _buildTotal(theme),
               ),
               const SizedBox(height: 12),
               BusyButton(
@@ -175,6 +167,32 @@ class _ListTextViewState extends State<ListTextView> {
       ),
     );
   }
+
+  Widget _buildTotal(ThemeData theme) => TextField(
+    controller: _total,
+    enabled: !_reading && !widget.order.isPaid,
+    keyboardType: const TextInputType.numberWithOptions(decimal: true),
+    style: theme.textTheme.titleMedium,
+    inputFormatters: [
+      // Up to six digits, and paise.
+      TextInputFormatter.withFunction(
+        (before, now) => _amount.hasMatch(now.text) ? now : before,
+      ),
+    ],
+    decoration: InputDecoration(
+      labelText: 'Items total',
+      prefixText: '₹ ',
+      helperText:
+          widget.order.isPaid
+              ? 'Already paid, so this cannot change.'
+              : switch (_bill) {
+                null => 'The delivery fee is added for you.',
+                final bill =>
+                  '${bill.deliveryFee == 0 ? 'Free delivery' : '+ ${formatRupees(bill.deliveryFee)} delivery'}'
+                      ' · Customer pays ${formatRupees(bill.total)}',
+              },
+    ),
+  );
 
   Widget _buildReading(ThemeData theme) => Center(
     child: Column(

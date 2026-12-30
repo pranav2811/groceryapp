@@ -57,6 +57,9 @@ void main() {
     expect(Validators.price('12.5'), isNull);
     expect(Validators.price('0'), isNotNull);
     expect(Validators.price('NaN'), isNotNull);
+    expect(Validators.amount('0'), isNull);
+    expect(Validators.amount('-1'), isNotNull);
+    expect(Validators.amount('NaN'), isNotNull);
     expect(Validators.required('  ', 'Name'), 'Name is required');
   });
 
@@ -66,6 +69,10 @@ void main() {
     expect(formatRupees(29.999), '₹30');
     expect(formatDateTime(DateTime(2026, 3, 5, 0, 7)), '5 Mar 2026, 12:07 AM');
     expect(formatDateTime(DateTime(2026, 3, 5, 16, 7)), '5 Mar 2026, 4:07 PM');
+    final now = DateTime(2026, 3, 5, 16, 7);
+    expect(timeAgo(DateTime(2026, 3, 5, 16, 2), now), '5 min ago');
+    expect(timeAgo(DateTime(2026, 3, 5, 13), now), '3 h ago');
+    expect(timeAgo(DateTime(2026, 3, 1), now), '1 Mar 2026');
     expect(greetingFor(DateTime(2026, 1, 1, 12)), 'Good afternoon');
     expect(greetingFor(DateTime(2026, 1, 1, 5)), 'Good morning');
     expect(greetingFor(DateTime(2026, 1, 1, 2)), 'Good evening');

@@ -100,8 +100,8 @@ function parseRequest(data) {
  * Prices the lines from catalogue documents. `products[i]` is the data for
  * `lines[i]`, or undefined when the product no longer exists.
  */
-function priceItems(lines, products, expectedTotal) {
-  const items = lines.map((line, i) => {
+function priceItems(lines, products) {
+  return lines.map((line, i) => {
     const product = products[i];
     const name = String(product?.name ?? product?.Name ?? product?.title ?? "");
     const price = parsePrice(
@@ -119,17 +119,16 @@ function priceItems(lines, products, expectedTotal) {
     }
     return { ...line, name, price };
   });
-  const paise = items.reduce(
-    (sum, item) => sum + Math.round(item.price * 100) * item.quantity,
-    0,
-  );
+}
+
+/** Refuses to charge anything but the total that the customer agreed to. */
+function checkTotal(paise, expectedTotal) {
   if (Math.abs(paise - Math.round(expectedTotal * 100)) > 1) {
     throw new OrderError(
       "failed-precondition",
-      "Some prices have changed. Check your cart and order again.",
+      "The bill has changed. Check your cart and order again.",
     );
   }
-  return { items, total: paise / 100 };
 }
 
 /** Constant-time check of a hex HMAC-SHA256 signature. */
@@ -144,6 +143,7 @@ function isSignatureValid(payload, signature, secret) {
 
 module.exports = {
   OrderError,
+  checkTotal,
   documentId,
   isSignatureValid,
   parsePrice,

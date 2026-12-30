@@ -1,4 +1,4 @@
-# GroceryGo
+# DR Grocers Go
 
 A grocery delivery app built with Flutter and Firebase. Customers fill a cart,
 or send a photo of a handwritten list. The shop owner runs products, orders and
@@ -7,11 +7,11 @@ banners from the same app.
 ## Features
 
 **Customers**: phone sign-in, categories, search, a cart that survives
-restarts, cash on delivery or online payment, orders by photo, order tracking and
+restarts, a bill with GST and delivery, cash on delivery or online payment, orders by photo, order tracking and
 cancellation, dark mode.
 
-**Admins**: order status updates, product and category editing, CSV import,
-home screen banners.
+**Admins**: a daily overview, order handling, product and category editing, GST
+rates, delivery fee, CSV import, home screen banners.
 
 ## Setup
 
@@ -40,6 +40,17 @@ In the Firebase console:
 3. **Your admin account**: sign in to the app once, then set `role` to `admin`
    on your document in the `users` collection. The app cannot do this itself.
 
+### Billing
+
+Prices include GST. Set the rate of each category under **Shop > GST rates**,
+and the bill shows how much of the price is CGST and SGST. The fee and the
+amount from which delivery is free are under **Shop > Delivery fee**; until they
+are set, delivery is free.
+
+`placeOrder` works out the bill again and refuses an order whose total differs,
+so deploy it together with a new version of the app. Printed slips are not tax
+invoices: they carry no GSTIN or HSN codes.
+
 ### Delivery map
 
 Customers can pin their door on Google Maps, and admins get directions to it.
@@ -61,7 +72,7 @@ there.
 ### Reading photo orders
 
 Admins can have a photographed list turned into text, correct it, enter the
-total and print it.
+items total and print it.
 
 1. In the Google Cloud console, open the project that Firebase uses and enable
    the **Cloud Vision API**. It needs no key.
